@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WoW D&D 5e (2024) - Character Creation Wizard</title>
+    <style>
+        :root {
+            --bg-dark: #0f131a;
+            --bg-panel: #181f2c;
+            --bg-card: #212a3b;
+            --gold: #f8b700;
+            --gold-hover: #ffd13b;
+            --text-main: #e6edf3;
+            --text-muted: #9aa5b1;
+            --border-color: #323f54;
+            --accent-magic: #8a63d2;
+            --success: #2ea043;
+            --danger: #da3633;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 18px;
+        }
+
+        .container {
+            max-width: 1160px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 16px;
+            background: linear-gradient(180deg, #1f2838 0%, var(--bg-dark) 100%);
+            border-bottom: 2px solid var(--gold);
+            margin-bottom: 18px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        header h1 {
+            color: var(--gold);
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .wizard-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            background: var(--bg-panel);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .step-indicator {
+            flex: 1;
+            min-width: 130px;
+            text-align: center;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            background: var(--bg-dark);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .step-indicator.active {
+            color: #000;
+            background: var(--gold);
+        }
+
+        .step-indicator.completed {
+            color: var(--text-main);
+            border-color: var(--gold);
+        }
+
+        .wizard-panel {
+            display: none;
+            background: var(--bg-panel);
+            padding: 24px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .wizard-panel.active {
+            display: block;
+        }
+
+        h2 {
+            color: var(--gold);
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        h3 {
+            color: var(--gold);
+            margin: 14px 0 8px;
+            font-size: 1.05rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 20px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 13px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 5px;
+            font-size: 0.92rem;
+        }
+
+        .filter-badge {
+            display: inline-block;
+            background: rgba(248, 183, 0, 0.14);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-left: 6px;
+        }
+
+        .info-box {
+            background: var(--bg-card);
+            border-left: 4px solid var(--gold);
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 0.88rem;
+        }
+
+        .info-box.warning {
+            border-left-color: #d29922;
+            background: rgba(210, 153, 34, 0.12);
+        }
+
+        .info-box.error {
+            border-left-color: var(--danger);
+            background: rgba(218, 54, 51, 0.16);
+            border: 1px solid var(--danger);
+            border-left-width: 5px;
+        }
+
+        .tools-link {
+            display: inline-block;
+            margin-top: 7px;
+            color: #58a6ff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.84rem;
+        }
+
+        .tools-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-gold { background: var(--gold); color: #000; }
+        .btn-gold:hover:not(:disabled) { background: var(--gold-hover); }
+        .btn-secondary { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-secondary.active-mode { border-color: var(--gold); background: #2c384f; color: var(--gold); }
+        .btn-dice { background: var(--accent-magic); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-sm { padding: 4px 10px; font-size: 0.84rem; }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 22px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .ability-card {
+            background: var(--bg-card);
+            padding: 13px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .ability-card h4 { color: var(--gold); margin-bottom: 3px; }
+        .ability-card .cs-hint { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; }
+        .ability-total { font-size: 1.8rem; font-weight: bold; }
+        .ability-mod {
+            display: inline-block;
+            background: var(--bg-dark);
+            padding: 2px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-weight: bold;
+            margin: 5px 0 10px;
+        }
+
+        .pb-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .dice-pool {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+            padding: 10px;
+            background: var(--bg-dark);
+            border-radius: 6px;
+            border: 1px dashed var(--gold);
+        }
+
+        .dice-chip {
+            background: var(--bg-card);
+            border: 1px solid var(--gold);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: var(--gold);
+            font-size: 0.86rem;
+        }
+
+        .skills-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+            gap: 7px;
+        }
+
+        .skill-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            padding: 7px 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            font-size: 0.86rem;
+        }
+
+        .skill-item label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .export-bar {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        /* =====================================================================
+           EXACT D&D 5E (2024) TEMPLATE SHEET (MATCHING REFERENCE IMAGE)
+           ===================================================================== */
+        .ref-sheet {
+            background: #ffffff;
+            color: #111111;
+            border: 2px solid #2b323b;
+            border-radius: 8px;
+            padding: 14px;
+            max-width: 980px;
+            margin: 0 auto;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        .ref-top-banner {
+            display: grid;
+            grid-template-columns: 1.55fr 0.65fr 0.75fr 1.15fr 0.85fr 0.95fr;
+            gap: 8px;
+            background: #eef1f5;
+            border: 1.5px solid #2b323b;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 10px;
+            align-items: stretch;
+        }
+
+        .ref-identity-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .ref-id-row {
+            background: #dce3ec;
+            border: 1px solid #6c7989;
+            border-radius: 4px;
+            padding: 3px 7px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 0.78rem;
+        }
+
+        .ref-id-row .lbl {
+            font-size: 0.62rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #2b323b;
+            margin-right: 6px;
+        }
+
+        .ref-id-row .val {
+            font-weight: 700;
+            color: #000;
+            text-align: right;
+        }
+
+        .ref-level-box, .ref-ac-box, .ref-hp-box, .ref-hd-box, .ref-ds-box {
+            background: #dce3ec;
+            border: 1.5px solid #2b323b;
+            border-radius: 8px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+        }
+
+        .ref-level-box .lvl-num, .ref-ac-val { font-size: 1.4rem; font-weight: 900; line-height: 1.1; }
+        .ref-level-box .lvl-lbl, .ref-ac-title, .ref-hp-top-lbl { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; line-height: 1.1; }
+        .ref-level-box .xp-line, .ref-shield-sub { width: 100%; border-top: 1px solid #6c7989; font-size: 0.62rem; font-weight: 700; padding-top: 2px; }
+
+        .ref-hp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 3px; width: 100%; }
+        .ref-hp-cell { background: #eef1f5; border: 1px solid #6c7989; border-radius: 4px; text-align: center; padding: 3px 2px; }
+        .ref-hp-cell .v { font-size: 0.92rem; font-weight: 800; }
+        .ref-hp-cell .l { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; color: #333; }
+
+        .ref-sub-banner {
+            display: grid;
+            grid-template-columns: 0.9fr 1fr 1fr 1fr 1.1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .ref-sub-card {
+            background: #eef1f5;
+            border: 1.5px solid #2b323b;
+            border-radius: 8px;
+            padding: 5px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .ref-sub-card .top-l { font-size: 0.64rem; font-weight: 800; text-transform: uppercase; margin-bottom: 3px; }
+        .ref-sub-card .inner-v { width: 100%; background: #dce3ec; border: 1px solid #6c7989; border-radius: 5px; text-align: center; font-size: 1.05rem; font-weight: 800; padding: 2px 4px; }
+
+        .ref-body-grid { display: grid; grid-template-columns: 315px 1fr; gap: 10px; align-items: start; }
+        .ref-left-stack, .ref-right-stack { display: flex; flex-direction: column; gap: 8px; }
+
+        .ref-ability-block, .ref-heroic-box, .ref-equip-train-box, .ref-panel {
+            background: #eef1f5;
+            border: 1.5px solid #2b323b;
+            border-radius: 8px;
+            padding: 6px;
+        }
+
+        .ref-ab-header, .ref-panel-title { font-size: 0.66rem; font-weight: 900; text-transform: uppercase; text-align: center; letter-spacing: 0.5px; margin-bottom: 5px; color: #111; }
+        .ref-ab-top-row { display: grid; grid-template-columns: 1fr 0.72fr; gap: 6px; margin-bottom: 5px; }
+        .ref-mod-box, .ref-score-box { background: #dce3ec; border: 1.5px solid #2b323b; border-radius: 7px; text-align: center; padding: 4px 2px; }
+        .ref-mod-box .mod-val { font-size: 1.35rem; font-weight: 900; line-height: 1.1; }
+        .ref-mod-box .sub-t, .ref-score-box .sub-t { font-size: 0.56rem; font-weight: 800; text-transform: uppercase; }
+        .ref-score-box .sc-val { font-size: 1.05rem; font-weight: 800; }
+
+        .ref-sk-row { background: #dce3ec; border: 1px solid #7d8a99; border-radius: 4px; padding: 2px 6px; margin-top: 3px; display: flex; align-items: center; justify-content: space-between; font-size: 0.74rem; }
+        .ref-sk-row.prof { background: #c7d4e4; font-weight: 700; }
+        .ref-sk-left { display: flex; align-items: center; gap: 5px; }
+        .ref-pip { font-size: 0.7rem; color: #111; }
+        .ref-sk-val { font-weight: 800; min-width: 24px; text-align: right; }
+        .ref-train-line { background: #dce3ec; border: 1px solid #7d8a99; border-radius: 4px; padding: 4px 6px; margin-top: 4px; font-size: 0.73rem; }
+
+        .ref-weapons-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; background: #dce3ec; }
+        .ref-weapons-table th { font-size: 0.62rem; text-transform: uppercase; text-align: left; padding: 3px 6px; background: #eef1f5; border-bottom: 1px solid #6c7989; }
+        .ref-weapons-table td { padding: 4px 6px; border: 1px solid #7d8a99; vertical-align: top; }
+
+        .ref-two-col-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; background: #dce3ec; border: 1px solid #7d8a99; border-radius: 5px; padding: 7px; font-size: 0.75rem; line-height: 1.38; }
+        .ref-two-col-inner p { margin-bottom: 4px; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 6mm; }
+            body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+            header, .wizard-steps, .export-bar, .nav-buttons, .no-print { display: none !important; }
+            .wizard-panel { display: none !important; }
+            #step-6 { display: block !important; border: none !important; padding: 0 !important; background: #fff !important; }
+            .ref-sheet { border: 1.5px solid #000 !important; padding: 8px !important; max-width: 100% !important; width: 100% !important; }
+        }
+
+        @media (max-width: 880px) {
+            .ref-top-banner { grid-template-columns: 1fr 1fr; }
+            .ref-sub-banner { grid-template-columns: repeat(2, 1fr); }
+            .ref-body-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>⚔️ Azeroth D&D 5e (2024) — Character Creation Wizard ⚔️</h1>
+        <p>Průvodce tvorbou postavy pro World of Warcraft (Dynamicky filtrované volby dle frakce, rasy, povolání a úrovně)</p>
+    </header>
+
+    <div class="wizard-steps" id="step-indicators">
+        <div class="step-indicator active" onclick="tryGoToStep(1)">1. Basics & Level</div>
+        <div class="step-indicator" onclick="tryGoToStep(2)">2. Species & Background</div>
+        <div class="step-indicator" onclick="tryGoToStep(3)">3. Class & Specialization</div>
+        <div class="step-indicator" onclick="tryGoToStep(4)">4. Ability Scores</div>
+        <div class="step-indicator" onclick="tryGoToStep(5)">5. Skills & Equipment</div>
+        <div class="step-indicator" onclick="tryGoToStep(6)">6. Character Sheet (PDF)</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="wizard-panel active" id="step-1">
+        <h2>Krok 1: Základní údaje, frakce a úroveň postavy</h2>
+        <div class="grid-2">
+            <div>
+                <div class="form-group">
+                    <label for="char-name">Character Name (Jméno postavy)</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="char-name" placeholder="Např. Thorgar, Lyra Sunstrider...">
+                        <button type="button" class="btn btn-dice" onclick="rollRandomName()">🎲 Random Name</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="player-name">Player Name (Jméno hráče)</label>
+                    <input type="text" id="player-name" placeholder="Tvé jméno">
+                </div>
+                <div class="form-group">
+                    <label for="char-level">Character Level (Úroveň postavy 1–6)</label>
+                    <select id="char-level" onchange="onLevelChange()">
+                        <option value="1" selected>Level 1 (Proficiency Bonus +2 • Max +3 bonusové body)</option>
+                        <option value="2">Level 2 (Proficiency Bonus +2 • Max +3 bonusové body)</option>
+                        <option value="3">Level 3 (Proficiency Bonus +2 • Subclass & Hero Classes)</option>
+                        <option value="4">Level 4 (Proficiency Bonus +2 • ASI +2 body)</option>
+                        <option value="5">Level 5 (Proficiency Bonus +3 • Extra Attack / 3rd-level Spells)</option>
+                        <option value="6">Level 6 (Proficiency Bonus +3 • Subclass / Class Feature)</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <div class="form-group">
+                    <label for="char-faction">Faction (Frakce — filtruje dostupné rasy a jazyky v dalším kroku)</label>
+                    <select id="char-faction" onchange="onFactionChange()">
+                        <option value="Alliance">Alliance (Aliance)</option>
+                        <option value="Horde">Horde (Horda)</option>
+                        <option value="Neutral">Neutral / Independent (Neutrální)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="char-alignment">Alignment (Přesvědčení)</label>
+                    <select id="char-alignment">
+                        <option value="Lawful Good">Lawful Good (Zákonně dobré)</option>
+                        <option value="Neutral Good">Neutral Good (Neutrálně dobré)</option>
+                        <option value="Chaotic Good">Chaotic Good (Chaoticky dobré)</option>
+                        <option value="Lawful Neutral">Lawful Neutral (Zákonně neutrální)</option>
+                        <option value="True Neutral">True Neutral (Skutečně neutrální)</option>
+                        <option value="Chaotic Neutral">Chaotic Neutral (Chaoticky neutrální)</option>
+                        <option value="Lawful Evil">Lawful Evil (Zákonně zlé)</option>
+                        <option value="Neutral Evil">Neutral Evil (Neutrálně zlé)</option>
+                        <option value="Chaotic Evil">Chaotic Evil (Chaoticky zlé)</option>
+                    </select>
+                </div>
+                <div class="info-box" id="level-info-box"></div>
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <div></div>
+            <button class="btn btn-gold" onclick="tryGoToStep(2)">Další: Species & Background ➔</button>
+        </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="wizard-panel" id="step-2">
+        <h2>Krok 2: Rasa (Species) a Zázemí (Background)</h2>
+        <div class="grid-2">
+            <div>
+                <div class="form-group">
+                    <label for="char-species">
+                        Species (Rasa) <span class="filter-badge" id="species-filter-badge">Frakce: Alliance</span>
+                    </label>
+                    <select id="char-species" onchange="onSpeciesChange()"></select>
+                </div>
+                <div class="form-group" id="subspecies-group" style="display:none;">
+                    <label for="char-subspecies">
+                        Lineage / Clan (Rodová linie) <span class="filter-badge" id="lineage-filter-badge">Dle frakce</span>
+                    </label>
+                    <select id="char-subspecies" onchange="updateSpeciesInfo()"></select>
+                </div>
+                <div class="info-box" id="species-details"></div>
+            </div>
+            <div>
+                <div class="form-group">
+                    <label for="char-background">Background (Zázemí — D&D 2024)</label>
+                    <select id="char-background" onchange="updateBackgroundInfo()"></select>
+                </div>
+                <div class="info-box" id="background-details"></div>
+
+                <h3>Languages (Jazyky — filtrováno dle frakce)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
+                    Automaticky ovládáš jazyk frakce (<strong id="faction-base-lang">Common</strong>) a vybereš 2 odlišné doplňkové jazyky.
+                </p>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="lang-1">Additional Language 1</label>
+                        <select id="lang-1" onchange="syncLanguageChoices('lang-1')"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="lang-2">Additional Language 2</label>
+                        <select id="lang-2" onchange="syncLanguageChoices('lang-2')"></select>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-dice" onclick="rollRandomLanguages()">🎲 Hodit 2 náhodné jazyky</button>
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-secondary" onclick="tryGoToStep(1)">⬅ Zpět</button>
+            <button class="btn btn-gold" onclick="tryGoToStep(3)">Další: Class & Specialization ➔</button>
+        </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="wizard-panel" id="step-3">
+        <h2>Krok 3: Povolání (Class) a Specializace (Specialization)</h2>
+        <div class="grid-2">
+            <div>
+                <div class="form-group">
+                    <label for="char-class">
+                        Class (Povolání) <span class="filter-badge" id="class-filter-badge">Level 1</span>
+                    </label>
+                    <select id="char-class" onchange="onClassChange()"></select>
+                    <label style="margin-top: 8px; font-weight: normal; font-size: 0.84rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 7px;">
+                        <input type="checkbox" id="show-hero-classes" onchange="rebuildClassSelect()">
+                        Zobrazit i Hero Classes (Death Knight, Demon Hunter, Evoker) na Level 1–2 (se souhlasem DM)
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="char-spec">
+                        Specialization / Subclass <span class="filter-badge" id="spec-filter-badge">Dle povolání</span>
+                    </label>
+                    <select id="char-spec" onchange="updateClassInfo()"></select>
+                </div>
+                <div id="hero-class-warning" class="info-box warning" style="display:none;">
+                    ⚠️ <strong>Hero Class upozornění:</strong> Death Knight, Demon Hunter a Evoker jsou podle WoW příručky určeni pro hru od <strong>Level 3</strong> (na 1.–2. úrovni vyžadují svolení DM).
+                </div>
+            </div>
+            <div>
+                <div class="info-box" id="class-details"></div>
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-secondary" onclick="tryGoToStep(2)">⬅ Zpět</button>
+            <button class="btn btn-gold" onclick="tryGoToStep(4)">Další: Ability Scores ➔</button>
+        </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="wizard-panel" id="step-4">
+        <h2>Krok 4: Základní vlastnosti (Ability Scores)</h2>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;">
+            Vyber metodu (<strong>Point Buy 27 bodů</strong>, <strong>Standard Array</strong> nebo <strong>Hod 4d6</strong>) a přiřaď bonusové body ze zázemí (Background) a případného ASI.
+        </p>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+            <button type="button" class="btn btn-secondary active-mode" id="mode-pointbuy" onclick="setAbilityMode('pointbuy')">🛒 Point Buy (27 bodů)</button>
+            <button type="button" class="btn btn-secondary" id="mode-standard" onclick="setAbilityMode('standard')">📊 Standard Array (15, 14, 13, 12, 10, 8)</button>
+            <button type="button" class="btn btn-dice" id="mode-roll" onclick="roll4d6DropLowest()">🎲 Hodit 4d6 (zahodit nejnižší) × 6</button>
+            <button type="button" class="btn btn-secondary" onclick="autoAssignRecommended()">✨ Auto-přiřadit dle povolání a zázemí</button>
+        </div>
+
+        <div id="point-buy-bar" class="info-box" style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <strong>Point Buy rozpočet (Level 1 pravidlo):</strong> Základ všech vlastností je 8 (max. nákup 15 před bonusy).<br>
+                <small style="color: var(--text-muted);">Ceník: 8 = 0b | 9 = 1b | 10 = 2b | 11 = 3b | 12 = 4b | 13 = 5b | 14 = 7b | 15 = 9b</small>
+            </div>
+            <div style="font-size: 1.15rem; font-weight: bold;" id="pb-remaining-display">
+                Zbývá: <span style="color: var(--gold);">27</span> / 27 bodů
+            </div>
+        </div>
+
+        <div id="rolled-pool-container" style="display:none; margin-bottom: 15px;">
+            <strong>Dostupné hodnoty k přiřazení:</strong>
+            <div class="dice-pool" id="rolled-pool"></div>
+        </div>
+
+        <div class="grid-3" id="abilities-grid"></div>
+        <div class="info-box" id="asi-validation-box" style="margin-top: 18px;"></div>
+
+        <div class="nav-buttons">
+            <button class="btn btn-secondary" onclick="tryGoToStep(3)">⬅ Zpět</button>
+            <button class="btn btn-gold" id="step4-next-btn" onclick="tryGoToStep(5)">Další: Skills & Equipment ➔</button>
+        </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="wizard-panel" id="step-5">
+        <h2>Krok 5: Dovednosti (Skills), Životy (HP) a Výbava (Equipment)</h2>
+        <div class="grid-2">
+            <div>
+                <h3>Hit Points & Combat Stats</h3>
+                <div class="form-group">
+                    <label>Hit Points (HP) pro Level <span id="hp-level-display">1</span> (Hit Die: <span id="hit-die-display">d10</span>):</label>
+                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                        <button type="button" class="btn btn-secondary" onclick="calcHP('average')">Průměrné HP</button>
+                        <button type="button" class="btn btn-dice" onclick="calcHP('roll')">🎲 Hodit kostkami na HP</button>
+                    </div>
+                    <input type="number" id="char-hp" value="13">
+                    <small id="hp-breakdown" style="color: var(--text-muted);"></small>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="char-ac">Armor Class (AC)</label>
+                        <input type="number" id="char-ac" value="16">
+                    </div>
+                    <div class="form-group">
+                        <label for="char-speed">Speed (ft.)</label>
+                        <input type="number" id="char-speed" value="30">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="char-weapons">Weapons & Damage Cantrips (Zbraně a útočné triky)</label>
+                    <textarea id="char-weapons" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="char-tools">Tools & Languages (Nástroje a jazyky)</label>
+                    <textarea id="char-tools" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="char-feats">Feats & Spells / Abilities (Výhody, kouzla a schopnosti)</label>
+                    <textarea id="char-feats" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div>
+                <h3>Saving Throws & Skills</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+                    Zaškrtni dovednosti se zdatností (<strong>Proficiency</strong>) ze zázemí, rasy a povolání. Druhý sloupec (<strong>Exp</strong>) znamená Expertízu (2× Proficiency Bonus).
+                </p>
+                <div class="skills-list" id="skills-container"></div>
+                <div class="info-box" style="margin-top: 14px;">
+                    <strong>Doporučené dovednosti (Skills):</strong>
+                    <div id="recommended-skills-hint" style="margin-top:4px;"></div>
+                    <a href="https://5e.tools/variantrules.html#skills_xphb" target="_blank" class="tools-link">🔗 Otevřít přehled dovedností (Skills) na 5e.tools</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="nav-buttons">
+            <button class="btn btn-secondary" onclick="tryGoToStep(4)">⬅ Zpět</button>
+            <button class="btn btn-gold" onclick="generateCharacterSheet(); tryGoToStep(6);">✨ Vytvořit Character Sheet ➔</button>
+        </div>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="wizard-panel" id="step-6">
+        <div class="export-bar no-print">
+            <button type="button" class="btn btn-gold" onclick="window.print()">🖨️ Uložit do PDF / Tisknout (A4)</button>
+            <button type="button" class="btn btn-success" onclick="exportJSON()">💾 Stáhnout jako JSON</button>
+            <button type="button" class="btn btn-secondary" onclick="tryGoToStep(1)">✏️ Upravit postavu</button>
+        </div>
+
+        <div class="ref-sheet" id="character-sheet-output"></div>
+    </div>
+</div>
+
+<script>
+const ABILITIES = [
+    { key: 'str', name: 'Strength', short: 'STR', cs: 'Fyzická síla, útoky nablízko a atletika', skills: ['athletics'] },
+    { key: 'dex', name: 'Dexterity', short: 'DEX', cs: 'Obratnost, reflexy, iniciativa, AC a střelba', skills: ['acrobatics', 'sleight_of_hand', 'stealth'] },
+    { key: 'con', name: 'Constitution', short: 'CON', cs: 'Odolnost, výdrž a maximální životy (HP)', skills: [] },
+    { key: 'int', name: 'Intelligence', short: 'INT', cs: 'Inteligence, paměť, logika a arkánová magie', skills: ['arcana', 'history', 'investigation', 'nature', 'religion'] },
+    { key: 'wis', name: 'Wisdom', short: 'WIS', cs: 'Moudrost, vnímání, intuice a přírodní/svatá magie', skills: ['animal_handling', 'insight', 'medicine', 'perception', 'survival'] },
+    { key: 'cha', name: 'Charisma', short: 'CHA', cs: 'Charisma, síla osobnosti, přesvědčování a vrozená magie', skills: ['deception', 'intimidation', 'performance', 'persuasion'] }
+];
+
+const POINT_BUY_COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+
+const SKILLS = [
+    { key: 'acrobatics', name: 'Acrobatics', stat: 'dex', cs: 'Akrobacie' },
+    { key: 'animal_handling', name: 'Animal Handling', stat: 'wis', cs: 'Ovládání zvířat' },
+    { key: 'arcana', name: 'Arcana', stat: 'int', cs: 'Mystika' },
+    { key: 'athletics', name: 'Athletics', stat: 'str', cs: 'Atletika' },
+    { key: 'deception', name: 'Deception', stat: 'cha', cs: 'Klamání' },
+    { key: 'history', name: 'History', stat: 'int', cs: 'Historie' },
+    { key: 'insight', name: 'Insight', stat: 'wis', cs: 'Vhled' },
+    { key: 'intimidation', name: 'Intimidation', stat: 'cha', cs: 'Zastrašování' },
+    { key: 'investigation', name: 'Investigation', stat: 'int', cs: 'Pátrání' },
+    { key: 'medicine', name: 'Medicine', stat: 'wis', cs: 'Lékařství' },
+    { key: 'nature', name: 'Nature', stat: 'int', cs: 'Příroda' },
+    { key: 'perception', name: 'Perception', stat: 'wis', cs: 'Vnímání' },
+    { key: 'performance', name: 'Performance', stat: 'cha', cs: 'Umění' },
+    { key: 'persuasion', name: 'Persuasion', stat: 'cha', cs: 'Přesvědčování' },
+    { key: 'religion', name: 'Religion', stat: 'int', cs: 'Náboženství' },
+    { key: 'sleight_of_hand', name: 'Sleight of Hand', stat: 'dex', cs: 'Čachry' },
+    { key: 'stealth', name: 'Stealth', stat: 'dex', cs: 'Nenápadnost' },
+    { key: 'survival', name: 'Survival', stat: 'wis', cs: 'Přežití' }
+];
+
+const LANGUAGES_ALLIANCE = ["Common Sign Language", "Darnassian", "Draconic", "Draenei", "Dwarven", "Gnomish", "Hara'ni", "Pandaren", "Thalassian"];
+const LANGUAGES_HORDE = ["Orcish Sign Language", "Draconic", "Goblin", "Forsaken", "Hara'ni", "Pandaren", "Shalassian", "Taur-ahe", "Thalassian", "Vulpera", "Zandali"];
+
+const SPECIES_DATA = {
+    "human": {
+        name: "Human", factions: ["Alliance"], speed: 30, size: "Medium", renown: "Stormwind (Alliance): Renown 3",
+        traits: "Resourceful (Heroic Inspiration po Long Restu), Skillful (1 extra Skill), Versatile (1 extra Origin Feat).",
+        desc: "Odolní obyvatelé východních království (Stormwind, Kul Tiras). Patří výhradně k Alianci.",
+        toolsUrl: "https://5e.tools/races.html#human_xphb",
+        lineages: {
+            "stormwind": { name: "Stormwind", factions: ["Alliance"], bonusTrait: "Klasická lidská všestrannost." },
+            "kultiran": { name: "Kul Tiran", factions: ["Alliance"], bonusTrait: "Mořská odolnost, zdatnost v Athletics nebo Survival." }
+        }
+    },
+    "dwarf": {
+        name: "Dwarf", factions: ["Alliance"], speed: 30, size: "Medium", renown: "Ironforge (Alliance): Renown 3",
+        traits: "Darkvision 120 ft., Dwarven Resilience (odolnost vůči jedu), Dwarven Toughness (+1 HP/úroveň), Stonecunning (Tremorsense 60 ft.).",
+        desc: "Houževnatí potomci Titánů z hor Dun Morogh a města Ironforge.",
+        toolsUrl: "https://5e.tools/races.html#dwarf_xphb",
+        lineages: {
+            "bronzebeard": { name: "Bronzebeard Clan", factions: ["Alliance"], bonusTrait: "Tradiční vládci Ironforge." },
+            "darkiron": { name: "Dark Iron Clan", factions: ["Alliance"], bonusTrait: "Odolnost vůči ohni a znalost kovářství." },
+            "wildhammer": { name: "Wildhammer Clan", factions: ["Alliance"], bonusTrait: "Spřízněnost s gryfony a bouřemi." }
+        }
+    },
+    "earthen": {
+        name: "Earthen", factions: ["Alliance", "Horde", "Neutral"], speed: 30, size: "Medium", renown: "Council of Dornogal: Renown 3",
+        traits: "Darkvision 60 ft., Azerite Surge, Titan-Wrought Frame (AC 13 + CON bez zbroje), Ingest Minerals.",
+        desc: "Kamenní tvorové stvoření Titány z ostrova Khaz Algar; mohou spolupracovat s Aliancí, Hordou i zůstat neutrální.",
+        toolsUrl: "https://5e.tools/races.html#goliath_xphb"
+    },
+    "night_elf": {
+        name: "Night Elf", factions: ["Alliance"], speed: 30, size: "Medium", renown: "Darnassus (Alliance): Renown 3",
+        traits: "Darkvision 60 ft., Fey Ancestry, Trance (4h odpočinek), Keen Senses (Perception), Shadowmeld (schování v šeru).",
+        desc: "Prastaří strážci přírody a uctívači bohyně měsíce Elune.",
+        toolsUrl: "https://5e.tools/races.html#elf_xphb"
+    },
+    "draenei": {
+        name: "Draenei", factions: ["Alliance", "Horde", "Neutral"], speed: 30, size: "Medium", renown: "The Exodar (Alliance): Renown 3",
+        traits: "Darkvision 60 ft., Eredar Lineage (odolnost a rodová kouzla na Lv 1, 3, 5), Heroic Presence.",
+        desc: "Vyhnanci z planety Argus; jednotlivé rodové linie se liší podle frakce.",
+        toolsUrl: "https://5e.tools/races.html#tiefling_xphb",
+        lineages: {
+            "draenei": { name: "Draenei", factions: ["Alliance", "Neutral"], bonusTrait: "Necrotic resistance; Spare the Dying, Healing Word, Prayer of Healing." },
+            "lightforged": { name: "Lightforged Draenei", factions: ["Alliance"], bonusTrait: "Radiant resistance; Sacred Flame, Guiding Bolt, Aid." },
+            "krokul": { name: "Krokul", factions: ["Alliance", "Neutral"], bonusTrait: "Poison resistance; Poison Spray, Ray of Sickness, Hold Person." },
+            "manari": { name: "Man'ari Eredar", factions: ["Horde", "Neutral"], bonusTrait: "Fire resistance; Fire Bolt, Hellish Rebuke, Darkness." }
+        }
+    },
+    "gnome": {
+        name: "Gnome", factions: ["Alliance"], speed: 30, size: "Small", renown: "Gnomeregan (Alliance): Renown 3",
+        traits: "Darkvision 60 ft., Gnomish Cunning (výhoda na záchrany INT, WIS, CHA proti magii), Tinkerer.",
+        desc: "Brilantní vynálezci, inženýři a mágové z Gnomereganu.",
+        toolsUrl: "https://5e.tools/races.html#gnome_xphb"
+    },
+    "worgen": {
+        name: "Worgen", factions: ["Alliance"], speed: 35, size: "Medium", renown: "Gilneas (Alliance): Renown 3",
+        traits: "Darkvision 60 ft., Two Forms, Claws (1d6 Slashing), Darkflight (+10 ft. Speed jako Bonus Action).",
+        desc: "Obyvatelé království Gilneas ovládající vlčí podobu v řadách Aliance.",
+        toolsUrl: "https://5e.tools/races.html#shifter_mpmm"
+    },
+    "orc": {
+        name: "Orc", factions: ["Horde"], speed: 30, size: "Medium", renown: "Orgrimmar (Horde): Renown 3",
+        traits: "Darkvision 120 ft., Adrenaline Rush (Dash + Temp HP), Relentless Endurance (přežití na 1 HP 1x/Long Rest).",
+        desc: "Hrdí a silní válečníci Hordy.",
+        toolsUrl: "https://5e.tools/races.html#orc_xphb"
+    },
+    "tauren": {
+        name: "Tauren", factions: ["Horde"], speed: 30, size: "Medium", renown: "Thunder Bluff (Horde): Renown 3",
+        traits: "Powerful Build, Horns (1d6 + STR + odhození), War Stomp, Endurance.",
+        desc: "Mohutní bojovníci z planin Mulgore ctící Matku Zemi v řadách Hordy.",
+        toolsUrl: "https://5e.tools/races.html#minotaur_mpmm"
+    },
+    "troll": {
+        name: "Troll", factions: ["Horde"], speed: 30, size: "Medium", renown: "Darkspear / Zandalari (Horde): Renown 3",
+        traits: "Darkvision 60 ft., Regeneration, Berserking, Da Voodoo Shuffle.",
+        desc: "Mrštní lovci a uctívači duchů Loa patřící k Hordě.",
+        toolsUrl: "https://5e.tools/races.html#goliath_xphb"
+    },
+    "forsaken": {
+        name: "Forsaken", factions: ["Horde"], speed: 30, size: "Medium", renown: "Undercity (Horde): Renown 3",
+        traits: "Undead Type, Darkvision 60 ft., Will of the Forsaken, Touch of the Grave, nepotřebuje dýchat ani jíst.",
+        desc: "Svobodní nemrtví z Lordaeronu v řadách Hordy.",
+        toolsUrl: "https://5e.tools/races.html#reborn_vrgr"
+    },
+    "blood_elf": {
+        name: "Blood Elf", factions: ["Horde"], speed: 30, size: "Medium", renown: "Silvermoon City (Horde): Renown 3",
+        traits: "Darkvision 60 ft., Fey Ancestry, Trance, Arcane Torrent, Magic Resistance.",
+        desc: "Elfové ze Quel'Thalasu napojení na Sluneční studnu, součást Hordy.",
+        toolsUrl: "https://5e.tools/races.html#elf_xphb"
+    },
+    "goblin": {
+        name: "Goblin", factions: ["Horde"], speed: 30, size: "Small", renown: "Bilgewater Cartel (Horde): Renown 3",
+        traits: "Darkvision 60 ft., Nimble Escape, Rocket Jump, Best Deals Anywhere.",
+        desc: "Mazaní obchodníci a inženýři výbušnin z Bilgewater Cartelu (Horda).",
+        toolsUrl: "https://5e.tools/races.html#goblin_mpmm"
+    },
+    "pandaren": {
+        name: "Pandaren", factions: ["Alliance", "Horde", "Neutral"], speed: 30, size: "Medium", renown: "Tushui / Huojin: Renown 3",
+        traits: "Bouncy (poloviční poškození z pádu), Quaking Palm, Epicurean, Inner Peace.",
+        desc: "Moudří obyvatelé Pandarie – mohou se připojit k Alianci, Hordě i zůstat neutrální.",
+        toolsUrl: "https://5e.tools/races.html#firbolg_mpmm"
+    },
+    "dracthyr": {
+        name: "Dracthyr", factions: ["Alliance", "Horde", "Neutral"], speed: 30, size: "Medium", renown: "Valdrakken Accord: Renown 3",
+        traits: "Darkvision 60 ft., Gliding Wings, Natural Weaponry, Visage, Draconic Flight (od Lv 5).",
+        desc: "Starověcí dračí bojovníci; mohou zvolit Alianci, Hordu i neutrální cestu.",
+        toolsUrl: "https://5e.tools/races.html#dragonborn_xphb"
+    },
+    "vulpera": {
+        name: "Vulpera", factions: ["Horde"], speed: 30, size: "Small", renown: "Voldunai (Horde): Renown 3",
+        traits: "Darkvision 60 ft., Bag of Tricks, Nose for Trouble, Fire Resistance.",
+        desc: "Kočovní liščí lidé z pouště Vol'dun patřící k Hordě.",
+        toolsUrl: "https://5e.tools/races.html#harengon_mpmm"
+    },
+    "haranir": {
+        name: "Haranir", factions: ["Alliance", "Horde", "Neutral"], speed: 30, size: "Medium", renown: "Haranir Rootwardens: Renown 3",
+        traits: "Darkvision 120 ft., Rootwalker, Bioluminescent Spores, Nature's Resilience.",
+        desc: "Strážci kořenů světových stromů; mohou vystupovat za Alianci, Hordu i neutrálně.",
+        toolsUrl: "https://5e.tools/races.html#firbolg_mpmm"
+    }
+};
+
+const BACKGROUNDS_DATA = {
+    "soldier": { name: "Soldier", stats: "Strength, Dexterity, Constitution", feat: "Savage Attacker", skills: ["athletics", "intimidation"], armor: ["light", "medium", "heavy", "shields"], weapons: "Simple & Martial Weapons", tools: "Gaming Set, Vehicles (Land)", desc: "Vojenská služba v armádě Azerothu.", toolsUrl: "https://5e.tools/backgrounds.html#soldier_xphb" },
+    "acolyte": { name: "Acolyte", stats: "Intelligence, Wisdom, Charisma", feat: "Magic Initiate (Cleric)", skills: ["insight", "religion"], armor: [], weapons: "Simple Weapons", tools: "Calligraphy Supplies", desc: "Zasvěcení Světlu, Elune, Loa nebo Stínu.", toolsUrl: "https://5e.tools/backgrounds.html#acolyte_xphb" },
+    "sage": { name: "Sage", stats: "Constitution, Intelligence, Wisdom", feat: "Magic Initiate (Wizard)", skills: ["arcana", "history"], armor: [], weapons: "Simple Weapons", tools: "Calligrapher's Supplies", desc: "Studium arkánové magie a historie.", toolsUrl: "https://5e.tools/backgrounds.html#sage_xphb" },
+    "criminal": { name: "Criminal", stats: "Dexterity, Constitution, Intelligence", feat: "Alert", skills: ["sleight_of_hand", "stealth"], armor: [], weapons: "Simple & Martial Finesse", tools: "Thieves' Tools", desc: "Špionáž, podsvětí nebo pašeráctví.", toolsUrl: "https://5e.tools/backgrounds.html#criminal_xphb" },
+    "guide": { name: "Guide", stats: "Dexterity, Constitution, Wisdom", feat: "Magic Initiate (Druid)", skills: ["stealth", "survival"], armor: ["light", "medium", "shields"], weapons: "Simple & Martial Weapons", tools: "Cartographer's Tools", desc: "Průvodce divočinou Azerothu.", toolsUrl: "https://5e.tools/backgrounds.html#guide_xphb" },
+    "artisan": { name: "Artisan", stats: "Strength, Dexterity, Intelligence", feat: "Crafter", skills: ["investigation", "persuasion"], armor: [], weapons: "Simple Weapons", tools: "Artisan's Tools (1x)", desc: "Řemeslník, kovář nebo inženýr.", toolsUrl: "https://5e.tools/backgrounds.html#artisan_xphb" },
+    "noble": { name: "Noble", stats: "Strength, Intelligence, Charisma", feat: "Skilled", skills: ["history", "persuasion"], armor: [], weapons: "Simple Weapons", tools: "Gaming Set", desc: "Urozený původ v královstvích Azerothu.", toolsUrl: "https://5e.tools/backgrounds.html#noble_xphb" },
+    "sailor": { name: "Sailor", stats: "Strength, Dexterity, Wisdom", feat: "Tavern Brawler", skills: ["acrobatics", "perception"], armor: [], weapons: "Simple Weapons", tools: "Navigator's Tools, Vehicles (Water)", desc: "Námořník na mořích Azerothu.", toolsUrl: "https://5e.tools/backgrounds.html#sailor_xphb" }
+};
+
+const CLASSES_DATA = {
+    "warrior": {
+        name: "Warrior (Fighter)", hitDie: 10, hero: false, primaryStats: ["str", "con", "dex", "wis", "cha", "int"],
+        saves: ["str", "con"], armor: ["light", "medium", "heavy", "shields"],
+        weaponsText: "Simple & Martial Weapons", skillsHint: "Athletics, Intimidation, Perception, Survival",
+        toolsUrl: "https://5e.tools/classes.html#fighter_xphb",
+        baseFeatures: { 1: "Fighting Style, Second Wind, Weapon Mastery (3)", 2: "Action Surge, Tactical Mind", 3: "Warrior Subclass", 4: "Ability Score Improvement", 5: "Extra Attack, Tactical Shift", 6: "Ability Score Improvement" },
+        specs: {
+            "arms": { name: "Arms (Battle Master)", features: "Lv 3: Combat Superiority (Mortal Strike, Battle Shout, Sweeping Attack).", weaponsRows: [{ n: "Greatsword", b: "+STR+PB", d: "2d6 Slashing", notes: "Heavy, Graze" }], featsSpells: "Origin Feat + Maneuvers." },
+            "fury": { name: "Fury (Champion)", features: "Lv 3: Improved Critical (19–20), Remarkable Athlete.", weaponsRows: [{ n: "Battleaxe", b: "+STR+PB", d: "1d8 Slashing", notes: "Two-Weapon / Topple" }], featsSpells: "Origin Feat + Improved Critical." },
+            "protection": { name: "Protection (Battle Master)", features: "Lv 3: Combat Superiority (Warding Maneuver, Demoralizing Shout).", weaponsRows: [{ n: "Longsword", b: "+STR+PB", d: "1d8 Slashing", notes: "Sap, +2 AC Shield" }], featsSpells: "Origin Feat + Defensive Maneuvers." }
+        }
+    },
+    "paladin": {
+        name: "Paladin", hitDie: 10, hero: false, primaryStats: ["str", "cha", "con", "wis", "dex", "int"],
+        saves: ["wis", "cha"], armor: ["light", "medium", "heavy", "shields"],
+        weaponsText: "Simple & Martial Weapons", skillsHint: "Athletics, Religion, Persuasion, Medicine",
+        toolsUrl: "https://5e.tools/classes.html#paladin_xphb",
+        baseFeatures: { 1: "Lay on Hands, Spellcasting (CHA), Weapon Mastery (2)", 2: "Fighting Style, Paladin's Smite", 3: "Channel Divinity, Paladin Subclass", 4: "ASI", 5: "Extra Attack, Faithful Steed", 6: "Aura of Protection" },
+        specs: {
+            "holy": { name: "Holy (Oath of the Holy)", features: "Lv 3: Beacon of Light, Oath Spells.", weaponsRows: [{ n: "Warhammer", b: "+STR+PB", d: "1d8 Bludgeoning", notes: "Push, +2 AC Shield" }], featsSpells: "Spells: Divine Smite, Cure Wounds, Bless." },
+            "protection": { name: "Protection (Oath of Devotion)", features: "Lv 3: Sacred Weapon, Oath Spells.", weaponsRows: [{ n: "Longsword", b: "+STR+PB", d: "1d8 Slashing", notes: "Sap, +2 AC Shield" }], featsSpells: "Spells: Divine Smite, Shield of Faith." },
+            "retribution": { name: "Retribution (Oath of Vengeance)", features: "Lv 3: Vow of Enmity, Oath Spells.", weaponsRows: [{ n: "Greatsword", b: "+STR+PB", d: "2d6 Slashing", notes: "Heavy, Graze" }], featsSpells: "Spells: Divine Smite, Hunter's Mark." }
+        }
+    },
+    "death_knight": {
+        name: "Death Knight (Paladin)", hitDie: 10, hero: true, primaryStats: ["str", "cha", "con", "wis", "int", "dex"],
+        saves: ["wis", "cha"], armor: ["light", "medium", "heavy", "shields"],
+        weaponsText: "Simple & Martial Weapons", skillsHint: "Athletics, Intimidation, Religion, History",
+        toolsUrl: "https://5e.tools/classes.html#paladin_xphb",
+        baseFeatures: { 1: "Undead Type, Death Coil, Spellcasting", 2: "Fighting Style, Runic Smite", 3: "Oath of the Ebon Blade, Runeforging", 4: "ASI", 5: "Extra Attack, Undead Steed", 6: "Aura of Protection" },
+        specs: {
+            "blood": { name: "Blood (Runeforge: Blood)", features: "Runa Blood: Temp HP a léčení z Runic Power.", weaponsRows: [{ n: "Greataxe", b: "+STR+PB", d: "1d12 Slashing", notes: "Heavy, Cleave" }], featsSpells: "Spells: Death Coil, Rune Strike, Death Grip." },
+            "frost": { name: "Frost (Runeforge: Frost)", features: "Runa Frost: +1d4 Cold při útoku druhou zbraní.", weaponsRows: [{ n: "Scimitar", b: "+DEX/STR+PB", d: "1d6 Slashing", notes: "Light, Nick" }], featsSpells: "Spells: Death Coil, Chains of Ice." },
+            "unholy": { name: "Unholy (Runeforge: Unholy)", features: "Runa Unholy: +CHA Necrotic s těžkou zbraní.", weaponsRows: [{ n: "Greatsword", b: "+STR+PB", d: "2d6 Slashing", notes: "Heavy, Graze" }], featsSpells: "Spells: Death Coil, Scourge Strike." }
+        }
+    },
+    "hunter": {
+        name: "Hunter (Ranger)", hitDie: 10, hero: false, primaryStats: ["dex", "wis", "con", "int", "str", "cha"],
+        saves: ["str", "dex"], armor: ["light", "medium", "shields"],
+        weaponsText: "Simple & Martial Weapons", skillsHint: "Survival, Perception, Stealth, Nature",
+        toolsUrl: "https://5e.tools/classes.html#ranger_xphb",
+        baseFeatures: { 1: "Spellcasting (WIS), Favored Enemy, Weapon Mastery", 2: "Deft Explorer, Fighting Style", 3: "Hunter Subclass", 4: "ASI", 5: "Extra Attack", 6: "Roving / Pet Specialization" },
+        specs: {
+            "beast_mastery": { name: "Beast Mastery", features: "Lv 3: Primal Companion.", weaponsRows: [{ n: "Longbow", b: "+DEX+PB", d: "1d8 Piercing", notes: "Range 150/600" }], featsSpells: "Spells: Hunter's Mark, Freezing Trap." },
+            "marksmanship": { name: "Marksmanship", features: "Lv 3: Hunter's Prey.", weaponsRows: [{ n: "Longbow", b: "+DEX+PB", d: "1d8 Piercing", notes: "Range 150/600" }], featsSpells: "Spells: Hunter's Mark, Ensnaring Strike." },
+            "survival": { name: "Survival", features: "Lv 3: Primal Companion & pasti.", weaponsRows: [{ n: "Halberd", b: "+STR+PB", d: "1d10 Slashing", notes: "Reach, Cleave" }], featsSpells: "Spells: Hunter's Mark, Spike Growth." }
+        }
+    },
+    "demon_hunter": {
+        name: "Demon Hunter (Ranger)", hitDie: 10, hero: true, primaryStats: ["dex", "wis", "con", "cha", "int", "str"],
+        saves: ["str", "dex"], armor: ["light", "medium"],
+        weaponsText: "Simple & Martial Weapons (Warglaives)", skillsHint: "Acrobatics, Perception, Intimidation",
+        toolsUrl: "https://5e.tools/classes.html#ranger_xphb",
+        baseFeatures: { 1: "Spellcasting (WIS), Favored Enemy", 2: "Deft Explorer, Fighting Style", 3: "Soul Fragments, Double Jump, Spectral Sight", 4: "ASI", 5: "Extra Attack", 6: "Roving (+10 ft.)" },
+        specs: {
+            "havoc": { name: "Havoc (Fel DPS)", features: "Throw Glaive, Fel Rush, Eye Beam.", weaponsRows: [{ n: "Warglaive (Scimitar)", b: "+DEX+PB", d: "1d6 Slashing", notes: "Light, Nick" }], featsSpells: "Spells: Throw Glaive, Fel Rush, Eye Beam." },
+            "vengeance": { name: "Vengeance (Fel Tank)", features: "Throw Glaive, Infernal Strike, Fiery Brand.", weaponsRows: [{ n: "Warglaive (Battleaxe)", b: "+STR/DEX+PB", d: "1d8 Slashing", notes: "Topple" }], featsSpells: "Spells: Throw Glaive, Infernal Strike." },
+            "devourer": { name: "Devourer (Void DPS)", features: "Void Warrior, Consume Soul.", weaponsRows: [{ n: "Warglaive (Scimitar)", b: "+DEX+PB", d: "1d6 Slashing", notes: "Light, Vex" }], featsSpells: "Cantrips: Chill Touch, Mind Sliver." }
+        }
+    },
+    "rogue": {
+        name: "Rogue", hitDie: 8, hero: false, primaryStats: ["dex", "int", "cha", "con", "wis", "str"],
+        saves: ["dex", "int"], armor: ["light"],
+        weaponsText: "Simple & Finesse/Light Martial Weapons", skillsHint: "Stealth, Sleight of Hand, Acrobatics",
+        toolsUrl: "https://5e.tools/classes.html#rogue_xphb",
+        baseFeatures: { 1: "Expertise, Sneak Attack, Thieves' Cant", 2: "Cunning Action", 3: "Rogue Subclass, Steady Aim", 4: "ASI", 5: "Cunning Strike, Uncanny Dodge", 6: "Expertise" },
+        specs: {
+            "assassination": { name: "Assassination (Assassin)", features: "Lv 3: Assassinate.", weaponsRows: [{ n: "Dagger", b: "+DEX+PB", d: "1d4 Piercing", notes: "Finesse, Light, Nick" }], featsSpells: "Abilities: Sneak Attack, Cunning Action." },
+            "outlaw": { name: "Outlaw (Swashbuckler)", features: "Lv 3: Fancy Footwork, Rakish Audacity.", weaponsRows: [{ n: "Rapier", b: "+DEX+PB", d: "1d8 Piercing", notes: "Finesse, Vex" }], featsSpells: "Abilities: Sneak Attack, Rakish Audacity." },
+            "subtlety": { name: "Subtlety (Soulknife)", features: "Lv 3: Psychic Blades.", weaponsRows: [{ n: "Psychic Blade", b: "+DEX+PB", d: "1d6 Psychic", notes: "Finesse, Light, Vex" }], featsSpells: "Abilities: Psychic Blades, Psychic Whispers." }
+        }
+    },
+    "mage": {
+        name: "Mage (Wizard)", hitDie: 6, hero: false, primaryStats: ["int", "con", "dex", "wis", "cha", "str"],
+        saves: ["int", "wis"], armor: [],
+        weaponsText: "Daggers, Darts, Slings, Quarterstaffs, Light Crossbows", skillsHint: "Arcana, History, Investigation",
+        toolsUrl: "https://5e.tools/classes.html#wizard_xphb",
+        baseFeatures: { 1: "Spellcasting (INT), Ritual Adept, Arcane Recovery", 2: "Scholar", 3: "Evoker Subclass", 4: "ASI", 5: "Memorize Spell, 3rd-level Spells", 6: "Sculpt Spells" },
+        specs: {
+            "arcane": { name: "Arcane (Evoker)", features: "Force a arkánová magie.", weaponsRows: [{ n: "Arcane Bolt", b: "+INT+PB", d: "1d10 Force", notes: "Range 120 ft." }], featsSpells: "Spells: Mage Armor, Magic Missile, Shield." },
+            "fire": { name: "Fire (Evoker)", features: "Plameny a plošná kouzla.", weaponsRows: [{ n: "Fire Bolt", b: "+INT+PB", d: "1d10 Fire", notes: "Range 120 ft." }], featsSpells: "Spells: Burning Hands, Scorching Ray, Fireball." },
+            "frost": { name: "Frost (Evoker)", features: "Mrazivá kouzla.", weaponsRows: [{ n: "Ray of Frost", b: "+INT+PB", d: "1d8 Cold", notes: "-10 ft. Speed" }], featsSpells: "Spells: Ice Knife, Frost Nova." }
+        }
+    },
+    "warlock": {
+        name: "Warlock", hitDie: 8, hero: false, primaryStats: ["cha", "con", "dex", "wis", "int", "str"],
+        saves: ["wis", "cha"], armor: ["light"],
+        weaponsText: "Simple Weapons", skillsHint: "Arcana, Deception, Intimidation",
+        toolsUrl: "https://5e.tools/classes.html#warlock_xphb",
+        baseFeatures: { 1: "Pact Magic (CHA), Eldritch Invocations", 2: "Magical Cunning", 3: "Warlock Subclass", 4: "ASI", 5: "3rd-level Pact Slots", 6: "Subclass Feature" },
+        specs: {
+            "affliction": { name: "Affliction (Great Old One)", features: "Lv 3: Awakened Mind.", weaponsRows: [{ n: "Eldritch Blast", b: "+CHA+PB", d: "1d10 Force", notes: "Range 120 ft." }], featsSpells: "Spells: Hex, Curse of Agony." },
+            "demonology": { name: "Demonology (Fiend)", features: "Lv 3: Dark One's Blessing.", weaponsRows: [{ n: "Eldritch Blast", b: "+CHA+PB", d: "1d10 Force", notes: "Demon pet" }], featsSpells: "Spells: Hex, Arms of Hadar." },
+            "destruction": { name: "Destruction (Fiend)", features: "Lv 3: Dark One's Blessing.", weaponsRows: [{ n: "Eldritch Blast", b: "+CHA+PB", d: "1d10 Force", notes: "Agonizing Blast" }], featsSpells: "Spells: Hex, Hellish Rebuke, Scorching Ray." }
+        }
+    },
+    "priest": {
+        name: "Priest (Cleric)", hitDie: 8, hero: false, primaryStats: ["wis", "con", "cha", "int", "dex", "str"],
+        saves: ["wis", "cha"], armor: ["light", "medium", "shields"],
+        weaponsText: "Simple Weapons", skillsHint: "Religion, Medicine, Insight",
+        toolsUrl: "https://5e.tools/classes.html#cleric_xphb",
+        baseFeatures: { 1: "Spellcasting (WIS), Divine Order", 2: "Channel Divinity", 3: "Priest Subclass", 4: "ASI", 5: "Sear Undead, 3rd-level Spells", 6: "Subclass Feature" },
+        specs: {
+            "holy": { name: "Holy (Life Domain)", features: "Lv 3: Disciple of Life.", weaponsRows: [{ n: "Sacred Flame", b: "DC 8+PB+WIS", d: "1d8 Radiant", notes: "DEX save" }], featsSpells: "Spells: Bless, Cure Wounds, Healing Word." },
+            "discipline": { name: "Discipline", features: "Lv 3: Holy Bolt, Atonement.", weaponsRows: [{ n: "Mace", b: "+STR+PB", d: "1d6 Bludgeoning", notes: "+2 AC Shield" }], featsSpells: "Spells: Cure Wounds, Guiding Bolt." },
+            "shadow": { name: "Shadow", features: "Lv 3: Shadowform, Devouring Plague.", weaponsRows: [{ n: "Toll the Dead", b: "DC 8+PB+WIS", d: "1d8/1d12 Necrotic", notes: "WIS save" }], featsSpells: "Spells: Shadow Word: Pain, Bane." }
+        }
+    },
+    "druid": {
+        name: "Druid", hitDie: 8, hero: false, primaryStats: ["wis", "con", "dex", "int", "str", "cha"],
+        saves: ["int", "wis"], armor: ["light", "shields"],
+        weaponsText: "Simple Weapons", skillsHint: "Nature, Survival, Medicine, Perception",
+        toolsUrl: "https://5e.tools/classes.html#druid_xphb",
+        baseFeatures: { 1: "Spellcasting (WIS), Druidic, Primal Order", 2: "Wild Shape, Wild Companion", 3: "Druid Subclass", 4: "ASI, Wild Shape CR 1/2", 5: "Wild Resurgence", 6: "Subclass Feature" },
+        specs: {
+            "balance": { name: "Balance (Circle of the Stars)", features: "Lv 3: Star Map, Starry Form.", weaponsRows: [{ n: "Starry Wisp", b: "+WIS+PB", d: "1d8 Radiant", notes: "Range 60 ft." }], featsSpells: "Spells: Moonfire, Entangle, Moonbeam." },
+            "feral": { name: "Feral (Circle of the Moon — Cat)", features: "Lv 3: Cat Form.", weaponsRows: [{ n: "Claws (Cat Form)", b: "+DEX/STR+PB", d: "1d6 Slashing", notes: "Pounce / Prowl" }], featsSpells: "Spells: Cure Wounds, Entangle." },
+            "guardian": { name: "Guardian (Circle of the Moon — Bear)", features: "Lv 3: Bear Form.", weaponsRows: [{ n: "Claws (Bear Form)", b: "+STR+PB", d: "2d6 Slashing", notes: "Growl / Barkskin" }], featsSpells: "Spells: Healing Word, Barkskin." },
+            "restoration": { name: "Restoration (Circle of the Land)", features: "Lv 3: Circle Spells.", weaponsRows: [{ n: "Produce Flame", b: "+WIS+PB", d: "1d8 Fire", notes: "Range 30 ft." }], featsSpells: "Spells: Cure Wounds, Healing Word, Goodberry." }
+        }
+    },
+    "shaman": {
+        name: "Shaman (Barbarian)", hitDie: 12, hero: false, primaryStats: ["str", "con", "dex", "wis", "cha", "int"],
+        saves: ["str", "con"], armor: ["light", "medium", "shields"],
+        weaponsText: "Simple & Martial Weapons", skillsHint: "Nature, Survival, Athletics",
+        toolsUrl: "https://5e.tools/classes.html#barbarian_xphb",
+        baseFeatures: { 1: "Rage, Unarmored Defense, Weapon Mastery", 2: "Danger Sense, Reckless Attack", 3: "Totems, Subclass", 4: "ASI", 5: "Extra Attack, Fast Movement", 6: "Subclass Feature" },
+        specs: {
+            "elemental": { name: "Elemental", features: "Lv 3: Raging Elements.", weaponsRows: [{ n: "Battleaxe", b: "+STR+PB", d: "1d8 Slashing", notes: "Topple, +2 AC Shield" }], featsSpells: "Totems + Lightning Bolt / Lava Burst." },
+            "enhancement": { name: "Enhancement", features: "Lv 3: Spiritual Protectors.", weaponsRows: [{ n: "2x Handaxe", b: "+STR+PB", d: "1d6 Slashing", notes: "Light, Vex/Nick" }], featsSpells: "Totems + Spiritual Protectors." },
+            "restoration": { name: "Restoration", features: "Lv 3: Vitality of the Tree.", weaponsRows: [{ n: "Warhammer", b: "+STR+PB", d: "1d8 Bludgeoning", notes: "Push, +2 AC Shield" }], featsSpells: "Totems + Vitality of the Tree." }
+        }
+    },
+    "monk": {
+        name: "Monk", hitDie: 8, hero: false, primaryStats: ["dex", "wis", "con", "str", "int", "cha"],
+        saves: ["str", "dex"], armor: [],
+        weaponsText: "Simple & Light Martial Weapons", skillsHint: "Acrobatics, Athletics, Insight",
+        toolsUrl: "https://5e.tools/classes.html#monk_xphb",
+        baseFeatures: { 1: "Martial Arts, Unarmored Defense", 2: "Monk's Focus, Unarmored Movement", 3: "Deflect Attacks, Monk Subclass", 4: "ASI, Slow Fall", 5: "Extra Attack, Stunning Strike", 6: "Empowered Strikes" },
+        specs: {
+            "windwalker": { name: "Windwalker (Open Hand)", features: "Lv 3: Open Hand Technique.", weaponsRows: [{ n: "Unarmed Strike", b: "+DEX+PB", d: "1d6/1d8 Bludgeoning", notes: "Martial Arts" }], featsSpells: "Focus: Flurry of Blows, Stunning Strike." },
+            "brewmaster": { name: "Brewmaster (Mystic Brews)", features: "Lv 3: Drunken Technique.", weaponsRows: [{ n: "Quarterstaff", b: "+DEX+PB", d: "1d6/1d8 Bludgeoning", notes: "Versatile, Topple" }], featsSpells: "Focus + Mystic Brew." },
+            "mistweaver": { name: "Mistweaver (Mercy)", features: "Lv 3: Hand of Healing / Harm.", weaponsRows: [{ n: "Unarmed Strike", b: "+DEX+PB", d: "1d6/1d8 Bludgeoning", notes: "Hand of Healing" }], featsSpells: "Focus: Hand of Healing, Hand of Harm." }
+        }
+    },
+    "evoker": {
+        name: "Evoker (Sorcerer)", hitDie: 6, hero: true, primaryStats: ["cha", "con", "dex", "wis", "int", "str"],
+        saves: ["con", "cha"], armor: [],
+        weaponsText: "Simple Weapons", skillsHint: "Arcana, Persuasion, Perception",
+        toolsUrl: "https://5e.tools/classes.html#sorcerer_xphb",
+        baseFeatures: { 1: "Spellcasting (CHA), Innate Sorcery", 2: "Font of Magic, Metamagic", 3: "Draconic Sorcery", 4: "ASI", 5: "Sorcerous Restoration", 6: "Elemental Affinity" },
+        specs: {
+            "devastation": { name: "Devastation", features: "Red & Blue Dragonflight.", weaponsRows: [{ n: "Sorcerous Burst", b: "+CHA+PB", d: "1d8 Variable", notes: "Range 120 ft." }], featsSpells: "Spells: Living Flame, Azure Strike, Fireball." },
+            "preservation": { name: "Preservation", features: "Green & Bronze Dragonflight.", weaponsRows: [{ n: "Living Flame", b: "DC 8+PB+CHA", d: "1d6+CHA Fire/Heal", notes: "Range 60 ft." }], featsSpells: "Spells: Living Flame, Dream Breath." },
+            "augmentation": { name: "Augmentation", features: "Black & Bronze Dragonflight.", weaponsRows: [{ n: "Eruption", b: "DC 8+PB+CHA", d: "2d6 Force/Earth", notes: "Ebon Might" }], featsSpells: "Spells: Ebon Might, Eruption, Haste." }
+        }
+    }
+};
+
+let charState = {
+    name: "", player: "", level: 1, faction: "Alliance", alignment: "Lawful Good",
+    species: "human", subspecies: "stormwind", background: "soldier",
+    lang1: "Dwarven", lang2: "Darnassian", charClass: "warrior", spec: "arms",
+    abilityMode: "pointbuy",
+    abilities: {
+        str: { base: 15, bonus: 2 },
+        dex: { base: 13, bonus: 0 },
+        con: { base: 14, bonus: 1 },
+        int: { base: 8, bonus: 0 },
+        wis: { base: 12, bonus: 0 },
+        cha: { base: 10, bonus: 0 }
+    },
+    rolledPool: [],
+    skills: { athletics: { prof: true, exp: false }, intimidation: { prof: true, exp: false } },
+    hp: 13, ac: 16, speed: 30,
+    weapons: "", tools: "", feats: ""
+};
+
+window.onload = function() {
+    populateBackgroundSelect();
+    rebuildSpeciesSelect();
+    rebuildClassSelect();
+    setAbilityMode('pointbuy');
+    renderSkillsGrid();
+    onLevelChange();
+    updateFactionLanguages();
+    updateSpeciesInfo();
+    updateBackgroundInfo();
+    updateClassInfo();
+    calcHP('average');
+};
+
+function populateBackgroundSelect() {
+    const bgSel = document.getElementById('char-background');
+    bgSel.innerHTML = "";
+    for (const [k, v] of Object.entries(BACKGROUNDS_DATA)) {
+        bgSel.innerHTML += `<option value="${k}">${v.name} (${v.stats})</option>`;
+    }
+}
+
+/* =====================================================================
+   DYNAMIC CASCADING FILTERS
+   ===================================================================== */
+function onFactionChange() {
+    rebuildSpeciesSelect();
+    updateFactionLanguages();
+    updateSpeciesInfo();
+}
+
+function rebuildSpeciesSelect() {
+    const faction = document.getElementById('char-faction').value;
+    const speciesSel = document.getElementById('char-species');
+    const prevVal = speciesSel.value;
+
+    document.getElementById('species-filter-badge').innerText = `Frakce: ${faction}`;
+
+    const allowedEntries = Object.entries(SPECIES_DATA).filter(([_, sp]) => sp.factions.includes(faction));
+    speciesSel.innerHTML = "";
+    allowedEntries.forEach(([k, v]) => {
+        speciesSel.innerHTML += `<option value="${k}">${v.name}</option>`;
+    });
+
+    if (allowedEntries.some(([k]) => k === prevVal)) {
+        speciesSel.value = prevVal;
+    } else if (allowedEntries.length > 0) {
+        speciesSel.value = allowedEntries[0][0];
+    }
+    rebuildLineageSelect();
+}
+
+function onSpeciesChange() {
+    rebuildLineageSelect();
+    updateSpeciesInfo();
+    calcHP('average');
+}
+
+function rebuildLineageSelect() {
+    const faction = document.getElementById('char-faction').value;
+    const speciesKey = document.getElementById('char-species').value;
+    const sp = SPECIES_DATA[speciesKey];
+    const subGroup = document.getElementById('subspecies-group');
+    const subSel = document.getElementById('char-subspecies');
+    const prevSub = subSel.value;
+
+    document.getElementById('lineage-filter-badge').innerText = `Frakce: ${faction}`;
+
+    if (sp && sp.lineages) {
+        const filteredLineages = Object.entries(sp.lineages).filter(([_, lObj]) => !lObj.factions || lObj.factions.includes(faction));
+        subGroup.style.display = 'block';
+        subSel.innerHTML = "";
+        filteredLineages.forEach(([sK, sV]) => {
+            subSel.innerHTML += `<option value="${sK}">${sV.name}</option>`;
+        });
+        if (filteredLineages.some(([k]) => k === prevSub)) {
+            subSel.value = prevSub;
+        } else if (filteredLineages.length > 0) {
+            subSel.value = filteredLineages[0][0];
+        }
+    } else {
+        subGroup.style.display = 'none';
+        subSel.innerHTML = "";
+    }
+}
+
+function updateFactionLanguages() {
+    const faction = document.getElementById('char-faction').value;
+    const baseLangEl = document.getElementById('faction-base-lang');
+    if (baseLangEl) baseLangEl.innerText = faction === 'Horde' ? 'Orcish' : 'Common';
+
+    const list = faction === 'Horde' ? LANGUAGES_HORDE : (faction === 'Alliance' ? LANGUAGES_ALLIANCE : [...new Set([...LANGUAGES_ALLIANCE, ...LANGUAGES_HORDE])]);
+    const l1 = document.getElementById('lang-1');
+    const l2 = document.getElementById('lang-2');
+
+    l1.innerHTML = list.map((lang, i) => `<option value="${lang}" ${i===0?'selected':''}>${lang}</option>`).join('');
+    l2.innerHTML = list.map((lang, i) => `<option value="${lang}" ${i===1?'selected':(i===0 && list.length===1?'selected':'')}>${lang}</option>`).join('');
+    syncLanguageChoices('lang-1');
+}
+
+function syncLanguageChoices(changedId) {
+    const l1 = document.getElementById('lang-1');
+    const l2 = document.getElementById('lang-2');
+    if (l1.value === l2.value && l1.options.length > 1) {
+        if (changedId === 'lang-1') {
+            for (let i = 0; i < l2.options.length; i++) {
+                if (l2.options[i].value !== l1.value) { l2.selectedIndex = i; break; }
+            }
+        } else {
+            for (let i = 0; i < l1.options.length; i++) {
+                if (l1.options[i].value !== l2.value) { l1.selectedIndex = i; break; }
+            }
+        }
+    }
+}
+
+function rollRandomLanguages() {
+    const l1 = document.getElementById('lang-1'), l2 = document.getElementById('lang-2');
+    const count = l1.options.length;
+    if (count < 2) return;
+    let i1 = Math.floor(Math.random() * count), i2 = Math.floor(Math.random() * count);
+    while (i2 === i1) i2 = Math.floor(Math.random() * count);
+    l1.selectedIndex = i1; l2.selectedIndex = i2;
+}
+
+function rebuildClassSelect() {
+    const lvl = parseInt(document.getElementById('char-level').value);
+    const includeHero = lvl >= 3 || document.getElementById('show-hero-classes').checked;
+    const classSel = document.getElementById('char-class');
+    const prevClass = classSel.value;
+
+    document.getElementById('class-filter-badge').innerText = lvl >= 3 ? `Level ${lvl} (vše)` : `Level ${lvl}${includeHero ? ' + Hero DM' : ' (Standard)'}`;
+
+    const availableClasses = Object.entries(CLASSES_DATA).filter(([_, cObj]) => !cObj.hero || includeHero);
+    classSel.innerHTML = "";
+    availableClasses.forEach(([k, v]) => {
+        classSel.innerHTML += `<option value="${k}">${v.name}${v.hero ? " [Hero Lv 3+]" : ""}</option>`;
+    });
+
+    if (availableClasses.some(([k]) => k === prevClass)) {
+        classSel.value = prevClass;
+    } else if (availableClasses.length > 0) {
+        classSel.value = availableClasses[0][0];
+    }
+    rebuildSpecSelect();
+}
+
+function onClassChange() {
+    rebuildSpecSelect();
+    updateClassInfo();
+}
+
+function rebuildSpecSelect() {
+    const cKey = document.getElementById('char-class').value;
+    const cls = CLASSES_DATA[cKey];
+    const specSel = document.getElementById('char-spec');
+    const prevSpec = specSel.value;
+
+    document.getElementById('spec-filter-badge').innerText = cls.name.split(' ')[0];
+
+    const specEntries = Object.entries(cls.specs);
+    specSel.innerHTML = "";
+    specEntries.forEach(([sK, sV]) => {
+        specSel.innerHTML += `<option value="${sK}">${sV.name}</option>`;
+    });
+
+    if (specEntries.some(([k]) => k === prevSpec)) {
+        specSel.value = prevSpec;
+    } else if (specEntries.length > 0) {
+        specSel.value = specEntries[0][0];
+    }
+}
+
+/* =====================================================================
+   ABILITY & LEVEL LIMITS
+   ===================================================================== */
+function getMaxBonusPointsForLevel(lvl, charClass) {
+    if (lvl <= 3) return 3;
+    if (lvl <= 5) return 5;
+    return charClass === 'warrior' ? 7 : 5;
+}
+
+function getMaxSingleBonusForLevel(lvl, charClass) {
+    if (lvl <= 3) return 2;
+    if (lvl <= 5) return 4;
+    return charClass === 'warrior' ? 5 : 4;
+}
+
+function getPointBuySpent() {
+    return ABILITIES.reduce((sum, ab) => sum + (POINT_BUY_COSTS[charState.abilities[ab.key].base] ?? 99), 0);
+}
+
+function validateAbilities() {
+    const lvl = parseInt(document.getElementById('char-level').value);
+    const cls = document.getElementById('char-class').value;
+    const maxBonus = getMaxBonusPointsForLevel(lvl, cls);
+    const maxSingleBonus = getMaxSingleBonusForLevel(lvl, cls);
+    const maxScoreCap = lvl <= 3 ? 17 : 20;
+
+    let totalBonus = 0;
+    let errors = [];
+
+    ABILITIES.forEach(ab => {
+        const base = charState.abilities[ab.key].base;
+        const bonus = charState.abilities[ab.key].bonus;
+        const total = base + bonus;
+        totalBonus += bonus;
+
+        if (bonus > maxSingleBonus) {
+            errors.push(`<strong>${ab.name}</strong> má bonus +${bonus}, ale na Level ${lvl} je max +${maxSingleBonus} na jednu vlastnost.`);
+        }
+        if (total > maxScoreCap) {
+            errors.push(`<strong>${ab.name}</strong> má výslednou hodnotu ${total}, ale na Level ${lvl} je maximum <strong>${maxScoreCap}</strong>.`);
+        }
+    });
+
+    if (totalBonus > maxBonus) {
+        errors.push(`Překročen limit bonusových bodů! Máš <strong>+${totalBonus}</strong>, ale na <strong>Level ${lvl}</strong> je povoleno max <strong>+${maxBonus}</strong>.`);
+    }
+    if (charState.abilityMode === 'pointbuy') {
+        const spent = getPointBuySpent();
+        if (spent > 27) errors.push(`Překročen Point Buy limit! Utraceno <strong>${spent} / 27</strong> bodů.`);
+    }
+
+    return { isValid: errors.length === 0, errors, totalBonus, maxBonus };
+}
+
+function enforceLevelCaps() {
+    const lvl = parseInt(document.getElementById('char-level').value);
+    const cls = document.getElementById('char-class').value;
+    let allowedBonus = getMaxBonusPointsForLevel(lvl, cls);
+    const maxSingle = getMaxSingleBonusForLevel(lvl, cls);
+    const maxScore = lvl <= 3 ? 17 : 20;
+
+    ABILITIES.forEach(ab => {
+        let b = charState.abilities[ab.key].bonus;
+        if (b > maxSingle) b = maxSingle;
+        if (charState.abilities[ab.key].base + b > maxScore) b = Math.max(0, maxScore - charState.abilities[ab.key].base);
+        if (b > allowedBonus) b = allowedBonus;
+        charState.abilities[ab.key].bonus = b;
+        allowedBonus -= b;
+    });
+
+    renderAbilitiesGrid();
+    calcHP('average');
+}
+
+function tryGoToStep(stepNum) {
+    saveInputsToState();
+    if (stepNum >= 5 && !validateAbilities().isValid) {
+        alert("⚠️ Nelze pokračovat! Na kartě Vlastnosti (Ability Scores) je překročen povolený limit bodů pro zvolenou úroveň.");
+        stepNum = 4;
+    }
+
+    document.querySelectorAll('.wizard-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`step-${stepNum}`).classList.add('active');
+    document.querySelectorAll('.step-indicator').forEach((ind, idx) => {
+        ind.classList.remove('active');
+        if (idx + 1 < stepNum) ind.classList.add('completed');
+        if (idx + 1 === stepNum) ind.classList.add('active');
+    });
+
+    if (stepNum === 2) { rebuildSpeciesSelect(); updateFactionLanguages(); updateSpeciesInfo(); }
+    if (stepNum === 3) { rebuildClassSelect(); updateClassInfo(); }
+    if (stepNum === 4) renderAbilitiesGrid();
+    if (stepNum === 5) {
+        document.getElementById('hp-level-display').innerText = charState.level;
+        document.getElementById('hit-die-display').innerText = `d${CLASSES_DATA[charState.charClass].hitDie}`;
+        renderSkillsGrid();
+    }
+    if (stepNum === 6) generateCharacterSheet();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function saveInputsToState() {
+    charState.name = document.getElementById('char-name').value || "Unnamed Hero";
+    charState.player = document.getElementById('player-name').value || "Player";
+    charState.level = parseInt(document.getElementById('char-level').value);
+    charState.faction = document.getElementById('char-faction').value;
+    charState.alignment = document.getElementById('char-alignment').value;
+    charState.species = document.getElementById('char-species').value;
+    charState.subspecies = document.getElementById('char-subspecies').value;
+    charState.background = document.getElementById('char-background').value;
+    charState.lang1 = document.getElementById('lang-1').value;
+    charState.lang2 = document.getElementById('lang-2').value;
+    charState.charClass = document.getElementById('char-class').value;
+    charState.spec = document.getElementById('char-spec').value;
+    charState.hp = parseInt(document.getElementById('char-hp').value) || 10;
+    charState.ac = parseInt(document.getElementById('char-ac').value) || 10;
+    charState.speed = parseInt(document.getElementById('char-speed').value) || 30;
+    charState.weapons = document.getElementById('char-weapons').value;
+    charState.tools = document.getElementById('char-tools').value;
+    charState.feats = document.getElementById('char-feats').value;
+}
+
+function rollRandomName() {
+    const names = ["Thorgar", "Lyra Sunstrider", "Grommash Jr.", "Velenar", "Moradin Ironbeard", "Sylvanor", "Kaelen Bloodsworn", "Zul'jinak", "Baine Thunderhoof", "Chromira", "Taelia Fordragon", "Nisha Foxfire"];
+    document.getElementById('char-name').value = names[Math.floor(Math.random() * names.length)];
+}
+
+function onLevelChange() {
+    const lvl = parseInt(document.getElementById('char-level').value);
+    charState.level = lvl;
+    const pb = lvl >= 5 ? 3 : 2;
+    const cls = document.getElementById('char-class') && CLASSES_DATA[document.getElementById('char-class').value] ? document.getElementById('char-class').value : 'warrior';
+    const maxBonus = getMaxBonusPointsForLevel(lvl, cls);
+
+    document.getElementById('level-info-box').innerHTML = `
+        <strong>Level ${lvl} (Proficiency Bonus +${pb} • Max bonusové body: +${maxBonus}):</strong>
+        ${lvl < 3 ? "Na Level 1–2 se nabízejí standardní povolání (Hero Classes lze volitelně zapnout se souhlasem DM)." :
+          lvl === 3 ? "Odemčena specializace (Subclass) i všechny Hero Classes." :
+          lvl === 4 ? "Získáváš Ability Score Improvement (+2 body nebo Feat)." :
+          lvl === 5 ? "Proficiency Bonus +3, Extra Attack / 3rd-level Spells." :
+          "Pokročilé schopnosti na Level 6."}
+    `;
+    rebuildClassSelect();
+    updateClassInfo();
+    renderAbilitiesGrid();
+    calcHP('average');
+}
+
+function updateSpeciesInfo() {
+    const key = document.getElementById('char-species').value;
+    const sp = SPECIES_DATA[key];
+    if (!sp) return;
+    const subSel = document.getElementById('char-subspecies');
+    const linHtml = (sp.lineages && subSel.value && sp.lineages[subSel.value]) ? `<p style="margin-top:5px;"><strong>Lineage:</strong> ${sp.lineages[subSel.value].bonusTrait}</p>` : "";
+    document.getElementById('species-details').innerHTML = `
+        <strong>${sp.name}</strong> (Size: ${sp.size}, Speed: ${sp.speed} ft. • Frakce: <strong>${sp.factions.join(' / ')}</strong>)<br>
+        <p style="margin-top:4px;">${sp.desc}</p>
+        <p style="margin-top:5px;"><strong>Species Traits:</strong> ${sp.traits}</p>
+        ${linHtml}
+        <p style="margin-top:5px; color:var(--gold);"><strong>Starting Renown:</strong> ${sp.renown}</p>
+        <a href="${sp.toolsUrl}" target="_blank" class="tools-link">🔗 Detail rasy na 5e.tools</a>
+    `;
+    document.getElementById('char-speed').value = sp.speed;
+}
+
+function updateBackgroundInfo() {
+    const key = document.getElementById('char-background').value;
+    const bg = BACKGROUNDS_DATA[key];
+    document.getElementById('background-details').innerHTML = `
+        <strong>${bg.name}</strong><br>
+        <p style="margin-top:4px;">${bg.desc}</p>
+        <p style="margin-top:5px;"><strong>Ability Score Increases:</strong> ${bg.stats}</p>
+        <p><strong>Origin Feat:</strong> ${bg.feat}</p>
+        <p><strong>Tools:</strong> ${bg.tools}</p>
+        <a href="${bg.toolsUrl}" target="_blank" class="tools-link">🔗 Detail zázemí na 5e.tools</a>
+    `;
+    bg.skills.forEach(sk => {
+        if (!charState.skills[sk]) charState.skills[sk] = { prof: false, exp: false };
+        charState.skills[sk].prof = true;
+    });
+    const cKey = document.getElementById('char-class').value;
+    const cls = CLASSES_DATA[cKey];
+    const specObj = cls.specs[document.getElementById('char-spec').value] || Object.values(cls.specs)[0];
+    document.getElementById('recommended-skills-hint').innerText =
+        `Background (${bg.name}): ${bg.skills.map(s => SKILLS.find(x=>x.key===s).name).join(', ')} | Class: ${cls.skillsHint}`;
+    document.getElementById('char-tools').value = bg.tools;
+    document.getElementById('char-feats').value = `Origin Feat: ${bg.feat} — ${specObj.featsSpells}`;
+}
+
+function updateClassInfo() {
+    const cKey = document.getElementById('char-class').value;
+    const cls = CLASSES_DATA[cKey];
+    const specSel = document.getElementById('char-spec');
+    const specObj = cls.specs[specSel.value] || Object.values(cls.specs)[0];
+    const lvl = parseInt(document.getElementById('char-level').value);
+
+    let fHtml = "<ul style='margin-left:18px;margin-top:5px;'>";
+    for (let i = 1; i <= lvl; i++) if (cls.baseFeatures[i]) fHtml += `<li><strong>Level ${i}:</strong> ${cls.baseFeatures[i]}</li>`;
+    fHtml += "</ul>";
+
+    document.getElementById('class-details').innerHTML = `
+        <strong>${cls.name}</strong> (Hit Die: <strong>1d${cls.hitDie}</strong>)<br>
+        <p style="margin-top:4px;"><strong>Weapons:</strong> ${cls.weaponsText}</p>
+        <hr style="border-color:var(--border-color);margin:8px 0;">
+        <strong>Specialization: ${specObj.name}</strong>
+        <p style="margin-top:4px;color:#a5d6ff;">${specObj.features}</p>
+        <hr style="border-color:var(--border-color);margin:8px 0;">
+        <strong>Class Features (Level 1–${lvl}):</strong>${fHtml}
+        <a href="${cls.toolsUrl}" target="_blank" class="tools-link">🔗 Detail povolání na 5e.tools</a>
+    `;
+
+    const bg = BACKGROUNDS_DATA[document.getElementById('char-background').value];
+    document.getElementById('char-weapons').value = specObj.weaponsRows.map(r => `${r.n} | ${r.b} | ${r.d} | ${r.notes}`).join('\n');
+    document.getElementById('char-tools').value = bg.tools;
+    document.getElementById('char-feats').value = `Origin Feat: ${bg.feat} — ${specObj.featsSpells}`;
+    document.getElementById('hero-class-warning').style.display = (cls.hero && lvl < 3) ? 'block' : 'none';
+    renderAbilitiesGrid();
+    calcHP('average');
+}
+
+function getMod(score) { return Math.floor((score - 10) / 2); }
+function formatMod(mod) { return mod >= 0 ? `+${mod}` : `${mod}`; }
+
+function setAbilityMode(mode) {
+    charState.abilityMode = mode;
+    document.getElementById('mode-pointbuy').classList.toggle('active-mode', mode === 'pointbuy');
+    document.getElementById('mode-standard').classList.toggle('active-mode', mode === 'standard');
+    document.getElementById('mode-roll').classList.toggle('active-mode', mode === 'roll');
+    document.getElementById('point-buy-bar').style.display = mode === 'pointbuy' ? 'flex' : 'none';
+    document.getElementById('rolled-pool-container').style.display = (mode === 'standard' || mode === 'roll') ? 'block' : 'none';
+
+    if (mode === 'pointbuy') {
+        ABILITIES.forEach(ab => {
+            if (charState.abilities[ab.key].base < 8) charState.abilities[ab.key].base = 8;
+            if (charState.abilities[ab.key].base > 15) charState.abilities[ab.key].base = 15;
+        });
+    } else if (mode === 'standard') {
+        charState.rolledPool = [15, 14, 13, 12, 10, 8];
+        document.getElementById('rolled-pool').innerHTML = charState.rolledPool.map(v => `<div class="dice-chip">📊 ${v}</div>`).join('');
+        autoAssignRecommended();
+        return;
+    }
+    renderAbilitiesGrid();
+}
+
+function changePointBuy(key, delta) {
+    const cur = charState.abilities[key].base, next = cur + delta;
+    if (next < 8 || next > 15) return;
+    const spent = getPointBuySpent();
+    if (delta > 0 && (spent - POINT_BUY_COSTS[cur] + POINT_BUY_COSTS[next]) > 27) return;
+    charState.abilities[key].base = next;
+    renderAbilitiesGrid();
+    calcHP('average');
+}
+
+function renderAbilitiesGrid() {
+    const grid = document.getElementById('abilities-grid');
+    if (!grid) return;
+    grid.innerHTML = "";
+    const lvl = parseInt(document.getElementById('char-level').value);
+    const cls = document.getElementById('char-class').value;
+    const maxSingleBonus = getMaxSingleBonusForLevel(lvl, cls);
+    const isPB = charState.abilityMode === 'pointbuy';
+    const remaining = 27 - getPointBuySpent();
+
+    if (isPB) {
+        document.getElementById('pb-remaining-display').innerHTML = `Zbývá: <span style="color:${remaining < 0 ? 'var(--danger)' : 'var(--gold)'};">${remaining}</span> / 27 bodů`;
+    }
+
+    ABILITIES.forEach(ab => {
+        const base = charState.abilities[ab.key].base, bonus = charState.abilities[ab.key].bonus;
+        const total = base + bonus, mod = getMod(total);
+        let ctrl = "";
+        if (isPB) {
+            const cost = POINT_BUY_COSTS[base] ?? 0;
+            const incCost = (POINT_BUY_COSTS[base + 1] ?? 99) - cost;
+            ctrl = `
+                <label>Base Score (Cena: ${cost} b.):</label>
+                <div class="pb-controls">
+                    <button type="button" class="btn btn-secondary btn-sm" ${base <= 8 ? 'disabled' : ''} onclick="changePointBuy('${ab.key}', -1)">−</button>
+                    <strong style="font-size:1.1rem;min-width:26px;">${base}</strong>
+                    <button type="button" class="btn btn-secondary btn-sm" ${(base >= 15 || remaining < incCost) ? 'disabled' : ''} onclick="changePointBuy('${ab.key}', 1)">+</button>
+                </div>
+            `;
+        } else {
+            ctrl = `<label>Base Score:</label><input type="number" min="3" max="18" value="${base}" onchange="updateAbility('${ab.key}', 'base', this.value)">`;
+        }
+
+        grid.innerHTML += `
+            <div class="ability-card">
+                <h4>${ab.name} (${ab.short})</h4>
+                <div class="cs-hint">${ab.cs}</div>
+                <div class="ability-total">${total}</div>
+                <div class="ability-mod">${formatMod(mod)}</div>
+                <div style="text-align:left;font-size:0.84rem;">
+                    ${ctrl}
+                    <label style="margin-top:6px;">Background / ASI Bonus (max +${maxSingleBonus}):</label>
+                    <input type="number" min="0" max="${maxSingleBonus}" value="${bonus}" onchange="updateAbility('${ab.key}', 'bonus', this.value)">
+                </div>
+            </div>
+        `;
+    });
+
+    const check = validateAbilities();
+    const valBox = document.getElementById('asi-validation-box');
+    const nextBtn = document.getElementById('step4-next-btn');
+    if (check.isValid) {
+        valBox.className = "info-box";
+        valBox.innerHTML = `✅ <strong>Kontrola bodů v pořádku (Level ${lvl}):</strong> Přiděleno <strong>+${check.totalBonus} / +${check.maxBonus}</strong> bonusových bodů.`;
+        if (nextBtn) nextBtn.disabled = false;
+    } else {
+        valBox.className = "info-box error";
+        valBox.innerHTML = `❌ <strong>Překročen limit bodů pro Level ${lvl}:</strong><ul style="margin:6px 0 10px 20px;">${check.errors.map(e => `<li>${e}</li>`).join('')}</ul>
+            <button type="button" class="btn btn-danger btn-sm" onclick="enforceLevelCaps()">✂️ Oříznout body na povolený limit Level ${lvl}</button>`;
+        if (nextBtn) nextBtn.disabled = true;
+    }
+}
+
+function updateAbility(key, field, val) {
+    charState.abilities[key][field] = parseInt(val) || 0;
+    renderAbilitiesGrid();
+    calcHP('average');
+}
+
+function roll4d6DropLowest() {
+    setAbilityMode('roll');
+    const pool = [];
+    const poolContainer = document.getElementById('rolled-pool');
+    poolContainer.innerHTML = "";
+    for (let i = 0; i < 6; i++) {
+        let d = [1,2,3,4].map(() => Math.floor(Math.random()*6)+1).sort((a,b)=>b-a);
+        const sum = d[0]+d[1]+d[2];
+        pool.push(sum);
+        poolContainer.innerHTML += `<div class="dice-chip">🎲 ${sum} <small style="font-weight:normal;color:#aaa;">(${d[0]}+${d[1]}+${d[2]})</small></div>`;
+    }
+    pool.sort((a,b)=>b-a);
+    charState.rolledPool = pool;
+    autoAssignRecommended();
+}
+
+function autoAssignRecommended() {
+    const scores = (charState.abilityMode !== 'pointbuy' && charState.rolledPool.length === 6) ? [...charState.rolledPool].sort((a,b)=>b-a) : [15,14,13,12,10,8];
+    const cKey = document.getElementById('char-class').value;
+    const bg = BACKGROUNDS_DATA[document.getElementById('char-background').value];
+    const lvl = parseInt(document.getElementById('char-level').value);
+
+    const bgStatKeys = bg.stats.split(',').map(s => s.trim().slice(0,3).toLowerCase());
+    const orderedStats = [...CLASSES_DATA[cKey].primaryStats].sort((a, b) => {
+        const aBg = bgStatKeys.includes(a) ? 0 : 1;
+        const bBg = bgStatKeys.includes(b) ? 0 : 1;
+        return aBg - bBg;
+    });
+
+    orderedStats.forEach((statKey, idx) => {
+        charState.abilities[statKey].base = scores[idx];
+        let b = idx === 0 ? 2 : (idx === 1 ? 1 : 0);
+        if (lvl >= 4 && idx === 0) b += 2;
+        charState.abilities[statKey].bonus = b;
+    });
+    enforceLevelCaps();
+}
+
+function calcHP(mode) {
+    const cKey = document.getElementById('char-class').value;
+    const hitDie = CLASSES_DATA[cKey].hitDie;
+    const lvl = parseInt(document.getElementById('char-level').value);
+    const conMod = getMod(charState.abilities.con.base + charState.abilities.con.bonus);
+    let totalHp = hitDie + conMod;
+    let log = [`Lv 1: ${hitDie} + ${conMod}`];
+    for (let i = 2; i <= lvl; i++) {
+        let g = mode === 'roll' ? (Math.floor(Math.random()*hitDie)+1) : (Math.floor(hitDie/2)+1);
+        totalHp += Math.max(1, g + conMod);
+        log.push(`Lv ${i}: ${g}+${conMod}`);
+    }
+    if (document.getElementById('char-species').value === 'dwarf') { totalHp += lvl; log.push(`Dwarf: +${lvl}`); }
+    if (cKey === 'evoker' && lvl >= 3) { const db = 3 + (lvl - 3); totalHp += db; log.push(`Draconic: +${db}`); }
+    document.getElementById('char-hp').value = totalHp;
+    document.getElementById('hp-breakdown').innerText = log.join(" | ");
+    charState.hp = totalHp;
+
+    const dexMod = getMod(charState.abilities.dex.base + charState.abilities.dex.bonus);
+    const wisMod = getMod(charState.abilities.wis.base + charState.abilities.wis.bonus);
+    const chaMod = getMod(charState.abilities.cha.base + charState.abilities.cha.bonus);
+    let ac = 10 + dexMod;
+    if (['warrior','paladin','death_knight'].includes(cKey)) ac = 16;
+    if (['hunter','demon_hunter','priest','druid'].includes(cKey)) ac = 14 + Math.min(2, dexMod);
+    if (cKey === 'monk') ac = 10 + dexMod + wisMod;
+    if (cKey === 'shaman') ac = 10 + dexMod + conMod;
+    if (cKey === 'evoker' && lvl >= 3) ac = 10 + dexMod + chaMod;
+    document.getElementById('char-ac').value = ac;
+}
+
+function renderSkillsGrid() {
+    const container = document.getElementById('skills-container');
+    container.innerHTML = "";
+    const pb = parseInt(document.getElementById('char-level').value) >= 5 ? 3 : 2;
+    SKILLS.forEach(sk => {
+        if (!charState.skills[sk.key]) charState.skills[sk.key] = { prof: false, exp: false };
+        const isProf = charState.skills[sk.key].prof, isExp = charState.skills[sk.key].exp;
+        const bonus = getMod(charState.abilities[sk.stat].base + charState.abilities[sk.stat].bonus) + (isProf ? pb : 0) + (isProf && isExp ? pb : 0);
+        container.innerHTML += `
+            <div class="skill-item" title="${sk.cs}">
+                <label><input type="checkbox" ${isProf?'checked':''} onchange="toggleSkill('${sk.key}','prof',this.checked)"><span><strong>${sk.name}</strong> <small style="color:var(--text-muted);">(${sk.stat.toUpperCase()} • ${sk.cs})</small></span></label>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <label style="font-size:0.74rem;color:var(--gold);"><input type="checkbox" ${isExp?'checked':''} ${!isProf?'disabled':''} onchange="toggleSkill('${sk.key}','exp',this.checked)"> Exp</label>
+                    <strong style="min-width:26px;text-align:right;color:${isProf?'var(--gold)':'inherit'};">${formatMod(bonus)}</strong>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function toggleSkill(key, type, val) {
+    charState.skills[key][type] = val;
+    if (type === 'prof' && !val) charState.skills[key].exp = false;
+    renderSkillsGrid();
+}
+
+function generateCharacterSheet() {
+    saveInputsToState();
+    const cls = CLASSES_DATA[charState.charClass];
+    const spec = cls.specs[charState.spec] || Object.values(cls.specs)[0];
+    const sp = SPECIES_DATA[charState.species];
+    const bg = BACKGROUNDS_DATA[charState.background];
+    const pb = charState.level >= 5 ? 3 : 2;
+
+    const getStatMod = k => getMod(charState.abilities[k].base + charState.abilities[k].bonus);
+    const dexMod = getStatMod('dex'), wisMod = getStatMod('wis');
+
+    const percProf = charState.skills['perception']?.prof ? pb : 0;
+    const percExp = (charState.skills['perception']?.prof && charState.skills['perception']?.exp) ? pb : 0;
+    const passivePerception = 10 + wisMod + percProf + percExp;
+
+    const hasShield = spec.weaponsRows.some(r => r.notes.includes('Shield'));
+    const lineageText = (sp.lineages && charState.subspecies && sp.lineages[charState.subspecies]) ? ` (${sp.lineages[charState.subspecies].name})` : "";
+
+    function renderAbilityCard(ab) {
+        const total = charState.abilities[ab.key].base + charState.abilities[ab.key].bonus;
+        const mod = getMod(total);
+        const saveProf = cls.saves.includes(ab.key);
+        const saveVal = mod + (saveProf ? pb : 0);
+
+        let rowsHtml = `
+            <div class="ref-sk-row ${saveProf ? 'prof' : ''}">
+                <div class="ref-sk-left"><span class="ref-pip">${saveProf ? '●' : '○'}</span><span>Saving Throw</span></div>
+                <span class="ref-sk-val">${formatMod(saveVal)}</span>
+            </div>
+        `;
+
+        ab.skills.forEach(skKey => {
+            const sk = SKILLS.find(x => x.key === skKey);
+            const isProf = charState.skills[skKey]?.prof;
+            const isExp = charState.skills[skKey]?.exp;
+            const skBonus = mod + (isProf ? pb : 0) + (isProf && isExp ? pb : 0);
+            rowsHtml += `
+                <div class="ref-sk-row ${isProf ? 'prof' : ''}">
+                    <div class="ref-sk-left"><span class="ref-pip">${isExp ? '★' : (isProf ? '●' : '○')}</span><span>${sk.name}</span></div>
+                    <span class="ref-sk-val">${formatMod(skBonus)}</span>
+                </div>
+            `;
+        });
+
+        return `
+            <div class="ref-ability-block">
+                <div class="ref-ab-header">${ab.name}</div>
+                <div class="ref-ab-top-row">
+                    <div class="ref-mod-box">
+                        <div class="mod-val">${formatMod(mod)}</div>
+                        <div class="sub-t">Modifier</div>
+                    </div>
+                    <div class="ref-score-box">
+                        <div class="sc-val">${total}</div>
+                        <div class="sub-t">Score</div>
+                    </div>
+                </div>
+                ${rowsHtml}
+            </div>
+        `;
+    }
+
+    const leftColAbilities = ['str', 'dex', 'con'].map(k => renderAbilityCard(ABILITIES.find(a => a.key === k))).join('');
+    const midColAbilities = ['int', 'wis', 'cha'].map(k => renderAbilityCard(ABILITIES.find(a => a.key === k))).join('');
+
+    const weaponsRowsHtml = spec.weaponsRows.map(r => {
+        const bonusStr = r.b.replace('+STR+PB', formatMod(getStatMod('str') + pb))
+                              .replace('+DEX+PB', formatMod(dexMod + pb))
+                              .replace('+INT+PB', formatMod(getStatMod('int') + pb))
+                              .replace('+CHA+PB', formatMod(getStatMod('cha') + pb))
+                              .replace('+WIS+PB', formatMod(wisMod + pb));
+        return `<tr><td>${r.n}</td><td>${bonusStr}</td><td>${r.d}</td><td>${r.notes}</td></tr>`;
+    }).join('');
+
+    let featCol1 = `<p><strong>${spec.name}:</strong> ${spec.features}</p>`;
+    let featCol2 = "";
+    for (let i = 1; i <= charState.level; i++) {
+        if (cls.baseFeatures[i]) {
+            const line = `<p><strong>Lv ${i}:</strong> ${cls.baseFeatures[i]}</p>`;
+            if (i <= 3) featCol1 += line; else featCol2 += line;
+        }
+    }
+
+    const factionLang = charState.faction === 'Horde' ? 'Orcish' : 'Common';
+    const allLangs = `${factionLang}, ${charState.lang1}, ${charState.lang2}`;
+
+    document.getElementById('character-sheet-output').innerHTML = `
+        <div class="ref-top-banner">
+            <div class="ref-identity-stack">
+                <div class="ref-id-row"><span class="lbl">Character Name</span><span class="val">${charState.name}</span></div>
+                <div class="ref-id-row"><span class="lbl">Background</span><span class="val">${bg.name}</span></div>
+                <div class="ref-id-row"><span class="lbl">Species</span><span class="val">${sp.name}${lineageText}</span></div>
+            </div>
+            <div class="ref-identity-stack">
+                <div class="ref-id-row"><span class="lbl">Class</span><span class="val">${cls.name}</span></div>
+                <div class="ref-id-row"><span class="lbl">Subclass</span><span class="val">${spec.name}</span></div>
+                <div class="ref-id-row"><span class="lbl">Faction</span><span class="val">${charState.faction}</span></div>
+            </div>
+            <div class="ref-level-box">
+                <div class="lvl-lbl">Level</div>
+                <div class="lvl-num">${charState.level}</div>
+                <div class="xp-line">XP: 0</div>
+            </div>
+            <div class="ref-ac-box">
+                <div class="ref-ac-title">Armor Class</div>
+                <div class="ref-ac-val">${charState.ac}</div>
+                <div class="ref-shield-sub">[${hasShield ? 'X' : ' '}] Shield</div>
+            </div>
+            <div class="ref-hp-box">
+                <div class="ref-hp-top-lbl">Hit Points</div>
+                <div class="ref-hp-grid">
+                    <div class="ref-hp-cell"><div class="v">${charState.hp}</div><div class="l">Current</div></div>
+                    <div class="ref-hp-cell"><div class="v">0</div><div class="l">Temp</div></div>
+                </div>
+                <div style="text-align:center;font-size:0.64rem;font-weight:800;margin-top:3px;">MAX: ${charState.hp}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+                <div class="ref-hd-box" style="flex:1;">
+                    <div class="ref-ac-title">Hit Dice</div>
+                    <div style="font-size:0.78rem;font-weight:800;">${charState.level}d${cls.hitDie}</div>
+                </div>
+                <div class="ref-ds-box" style="flex:1;">
+                    <div class="ref-ac-title">Death Saves</div>
+                    <div style="font-size:0.6rem;font-weight:700;">S: ○ ○ ○ | F: ○ ○ ○</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ref-sub-banner">
+            <div class="ref-sub-card"><div class="top-l">Proficiency Bonus</div><div class="inner-v">+${pb}</div></div>
+            <div class="ref-sub-card"><div class="top-l">Initiative</div><div class="inner-v">${formatMod(dexMod)}</div></div>
+            <div class="ref-sub-card"><div class="top-l">Speed</div><div class="inner-v">${charState.speed} ft.</div></div>
+            <div class="ref-sub-card"><div class="top-l">Size</div><div class="inner-v">${sp.size}</div></div>
+            <div class="ref-sub-card"><div class="top-l">Passive Perception</div><div class="inner-v">${passivePerception}</div></div>
+        </div>
+
+        <div class="ref-body-grid">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="ref-left-stack">
+                    ${leftColAbilities}
+                    <div class="ref-heroic-box">
+                        <div class="ref-ab-header">Heroic Inspiration</div>
+                        <div style="font-size:1.1rem;border:1.5px solid #2b323b;border-radius:5px;background:#dce3ec;padding:2px;">☐</div>
+                    </div>
+                </div>
+                <div class="ref-left-stack">
+                    ${midColAbilities}
+                </div>
+
+                <div class="ref-equip-train-box" style="grid-column:1 / -1;">
+                    <div class="ref-ab-header">Equipment Training & Proficiencies</div>
+                    <div class="ref-train-line">
+                        <strong>ARMOR TRAINING:</strong>
+                        [${cls.armor.includes('light')?'X':' '}] Light &nbsp;
+                        [${cls.armor.includes('medium')?'X':' '}] Medium &nbsp;
+                        [${cls.armor.includes('heavy')?'X':' '}] Heavy &nbsp;
+                        [${cls.armor.includes('shields')?'X':' '}] Shields
+                    </div>
+                    <div class="ref-train-line"><strong>WEAPONS:</strong> ${cls.weaponsText}</div>
+                    <div class="ref-train-line"><strong>TOOLS:</strong> ${charState.tools}</div>
+                    <div class="ref-train-line"><strong>LANGUAGES:</strong> ${allLangs}</div>
+                </div>
+            </div>
+
+            <div class="ref-right-stack">
+                <div class="ref-panel">
+                    <div class="ref-panel-title">Weapons & Damage Cantrips</div>
+                    <table class="ref-weapons-table">
+                        <thead>
+                            <tr><th>Name</th><th>Atk Bonus / DC</th><th>Damage & Type</th><th>Notes</th></tr>
+                        </thead>
+                        <tbody>
+                            ${weaponsRowsHtml}
+                            <tr><td colspan="4" style="white-space:pre-line;">${charState.weapons}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="ref-panel">
+                    <div class="ref-panel-title">Class Features</div>
+                    <div class="ref-two-col-inner">
+                        <div>${featCol1}</div>
+                        <div>${featCol2 || `<p><strong>Renown:</strong> ${sp.renown}</p>`}</div>
+                    </div>
+                </div>
+
+                <div class="ref-panel">
+                    <div class="ref-panel-title">Species Traits</div>
+                    <div class="ref-two-col-inner">
+                        <div><p><strong>${sp.name}:</strong> ${sp.traits}</p></div>
+                        <div><p>${sp.desc}</p><p><strong>${sp.renown}</strong></p></div>
+                    </div>
+                </div>
+
+                <div class="ref-panel">
+                    <div class="ref-panel-title">Feats & Spells</div>
+                    <div class="ref-two-col-inner">
+                        <div><p><strong>Origin Feat (${bg.name}):</strong> ${bg.feat}</p></div>
+                        <div><p>${charState.feats.replace(/\n/g, '<br>')}</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function exportJSON() {
+    saveInputsToState();
+    const exportObj = {
+        system: "D&D 5e (2024) - World of Warcraft Campaign",
+        exportedAt: new Date().toISOString(),
+        character: charState
+    };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+    const a = document.createElement('a');
+    const safeName = (charState.name || "wow_dnd_character").toLowerCase().replace(/[^a-z0-9]/g, '_');
+    a.setAttribute("href", dataStr);
+    a.setAttribute("download", `${safeName}_lvl${charState.level}.json`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+</script>
+
+</body>
+</html>
