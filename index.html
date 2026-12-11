@@ -166,6 +166,20 @@
             margin-left: 6px;
         }
 
+        .import-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--success);
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
         .info-box {
             background: var(--bg-card);
             border-left: 4px solid var(--gold);
@@ -469,7 +483,7 @@
 <div class="container">
     <header>
         <h1>⚔️ Azeroth D&D 5e (2024) — Character Creation Wizard ⚔️</h1>
-        <p>Průvodce tvorbou postavy pro World of Warcraft (Dynamicky filtrované volby dle frakce, rasy, povolání a úrovně)</p>
+        <p>Průvodce tvorbou postavy pro World of Warcraft (Dynamicky filtrované volby, JSON import/export a hlídání limitů)</p>
     </header>
 
     <div class="wizard-steps" id="step-indicators">
@@ -483,7 +497,20 @@
 
     <!-- STEP 1 -->
     <div class="wizard-panel active" id="step-1">
-        <h2>Krok 1: Základní údaje, frakce a úroveň postavy</h2>
+        <h2>Krok 1: Základní údaje, frakce, úroveň a import postavy</h2>
+
+        <div class="import-box">
+            <div>
+                <strong>📂 Načíst uloženou postavu (JSON)</strong><br>
+                <small style="color: var(--text-muted);">Obnoví postavu ze souboru exportovaného tímto průvodcem a zkontroluje logickou návaznost všech voleb.</small>
+            </div>
+            <div>
+                <input type="file" id="json-import-input" accept=".json,application/json" style="display:none;" onchange="handleJSONImport(event)">
+                <button type="button" class="btn btn-success" onclick="document.getElementById('json-import-input').click()">📂 Importovat JSON</button>
+            </div>
+        </div>
+        <div id="import-status-box" class="info-box" style="display:none; margin-bottom: 16px;"></div>
+
         <div class="grid-2">
             <div>
                 <div class="form-group">
@@ -563,7 +590,7 @@
             <div>
                 <div class="form-group">
                     <label for="char-background">Background (Zázemí — D&D 2024)</label>
-                    <select id="char-background" onchange="updateBackgroundInfo()"></select>
+                    <select id="char-background" onchange="onBackgroundChange()"></select>
                 </div>
                 <div class="info-box" id="background-details"></div>
 
@@ -601,7 +628,7 @@
                     </label>
                     <select id="char-class" onchange="onClassChange()"></select>
                     <label style="margin-top: 8px; font-weight: normal; font-size: 0.84rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 7px;">
-                        <input type="checkbox" id="show-hero-classes" onchange="rebuildClassSelect()">
+                        <input type="checkbox" id="show-hero-classes" onchange="onHeroToggleChange()">
                         Zobrazit i Hero Classes (Death Knight, Demon Hunter, Evoker) na Level 1–2 (se souhlasem DM)
                     </label>
                 </div>
@@ -747,6 +774,7 @@ const ABILITIES = [
 ];
 
 const POINT_BUY_COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+const ALIGNMENTS = ["Lawful Good", "Neutral Good", "Chaotic Good", "Lawful Neutral", "True Neutral", "Chaotic Neutral", "Lawful Evil", "Neutral Evil", "Chaotic Evil"];
 
 const SKILLS = [
     { key: 'acrobatics', name: 'Acrobatics', stat: 'dex', cs: 'Akrobacie' },
@@ -1105,6 +1133,197 @@ function populateBackgroundSelect() {
 }
 
 /* =====================================================================
+   JSON IMPORT & FULL STATE SANITIZATION
+   ===================================================================== */
+function handleJSONImport(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            const rawChar = (parsed && typeof parsed === 'object' && parsed.character && typeof parsed.character === 'object')
+                ? parsed.character
+                : parsed;
+
+            if (!rawChar || typeof rawChar !== 'object') {
+                throw new Error("Soubor neobsahuje platný objekt postavy.");
+            }
+
+            applyImportedCharacter(rawChar, file.name);
+        } catch (err) {
+            showImportNotice("error", `❌ Chyba při importu JSON: ${err.message}`);
+        } finally {
+            event.target.value = "";
+        }
+    };
+    reader.readAsText(file, "utf-8");
+}
+
+function showImportNotice(type, html) {
+    const box = document.getElementById('import-status-box');
+    box.style.display = 'block';
+    box.className = type === 'error' ? 'info-box error' : 'info-box';
+    box.innerHTML = html;
+}
+
+function applyImportedCharacter(raw, fileName) {
+    const adjustments = [];
+
+    const lvlNum = Number.isFinite(parseInt(raw.level)) ? Math.min(6, Math.max(1, parseInt(raw.level))) : 1;
+    charState.level = lvlNum;
+    document.getElementById('char-level').value = String(lvlNum);
+
+    const validFactions = ["Alliance", "Horde", "Neutral"];
+    const fac = validFactions.includes(raw.faction) ? raw.faction : "Alliance";
+    if (raw.faction && !validFactions.includes(raw.faction)) adjustments.push(`Frakce upravena na ${fac}.`);
+    charState.faction = fac;
+    document.getElementById('char-faction').value = fac;
+
+    charState.name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : "Unnamed Hero";
+    charState.player = typeof raw.player === 'string' ? raw.player.trim() : "";
+    charState.alignment = ALIGNMENTS.includes(raw.alignment) ? raw.alignment : "Lawful Good";
+
+    document.getElementById('char-name').value = charState.name;
+    document.getElementById('player-name').value = charState.player;
+    document.getElementById('char-alignment').value = charState.alignment;
+
+    // Species & Lineage filtered by Faction
+    const allowedSpecies = Object.entries(SPECIES_DATA).filter(([_, sp]) => sp.factions.includes(fac));
+    let spKey = SPECIES_DATA[raw.species] ? raw.species : allowedSpecies[0][0];
+    if (!SPECIES_DATA[spKey].factions.includes(fac)) {
+        adjustments.push(`Rasa ${SPECIES_DATA[spKey].name} nepatří do frakce ${fac} → přepnuto na ${allowedSpecies[0][1].name}.`);
+        spKey = allowedSpecies[0][0];
+    }
+    charState.species = spKey;
+    rebuildSpeciesSelect(spKey);
+
+    const spObj = SPECIES_DATA[spKey];
+    let subKey = "";
+    if (spObj.lineages) {
+        const validLineages = Object.entries(spObj.lineages).filter(([_, lObj]) => !lObj.factions || lObj.factions.includes(fac));
+        if (validLineages.some(([k]) => k === raw.subspecies)) {
+            subKey = raw.subspecies;
+        } else {
+            if (raw.subspecies && spObj.lineages[raw.subspecies]) {
+                adjustments.push(`Rodová linie ${spObj.lineages[raw.subspecies].name} nepatří do frakce ${fac} → srovnáno.`);
+            }
+            subKey = validLineages[0][0];
+        }
+        document.getElementById('char-subspecies').value = subKey;
+    }
+    charState.subspecies = subKey;
+
+    // Background
+    const bgKey = BACKGROUNDS_DATA[raw.background] ? raw.background : "soldier";
+    charState.background = bgKey;
+    document.getElementById('char-background').value = bgKey;
+
+    // Languages filtered by Faction & unique
+    updateFactionLanguages();
+    const langOpts = Array.from(document.getElementById('lang-1').options).map(o => o.value);
+    const l1 = langOpts.includes(raw.lang1) ? raw.lang1 : langOpts[0];
+    let l2 = langOpts.includes(raw.lang2) && raw.lang2 !== l1 ? raw.lang2 : langOpts.find(x => x !== l1) || l1;
+    document.getElementById('lang-1').value = l1;
+    document.getElementById('lang-2').value = l2;
+    syncLanguageChoices('lang-1');
+    charState.lang1 = document.getElementById('lang-1').value;
+    charState.lang2 = document.getElementById('lang-2').value;
+
+    // Class & Spec filtered by Level & Hero toggle
+    const clsCandidate = CLASSES_DATA[raw.charClass] ? raw.charClass : "warrior";
+    const showHeroCheckbox = document.getElementById('show-hero-classes');
+    showHeroCheckbox.checked = Boolean(CLASSES_DATA[clsCandidate].hero && lvlNum < 3);
+    rebuildClassSelect(clsCandidate);
+    charState.charClass = document.getElementById('char-class').value;
+
+    const clsObj = CLASSES_DATA[charState.charClass];
+    const specKey = clsObj.specs[raw.spec] ? raw.spec : Object.keys(clsObj.specs)[0];
+    document.getElementById('char-spec').value = specKey;
+    charState.spec = specKey;
+
+    // Ability Scores & Mode
+    const validModes = ["pointbuy", "standard", "roll"];
+    const mode = validModes.includes(raw.abilityMode) ? raw.abilityMode : "pointbuy";
+    ABILITIES.forEach(ab => {
+        const src = raw.abilities && raw.abilities[ab.key] ? raw.abilities[ab.key] : { base: 10, bonus: 0 };
+        let baseVal = parseInt(src.base);
+        if (!Number.isFinite(baseVal)) baseVal = 10;
+        if (mode === "pointbuy") {
+            baseVal = Math.min(15, Math.max(8, baseVal));
+        } else {
+            baseVal = Math.min(18, Math.max(3, baseVal));
+        }
+        let bonusVal = parseInt(src.bonus);
+        if (!Number.isFinite(bonusVal) || bonusVal < 0) bonusVal = 0;
+        charState.abilities[ab.key] = { base: baseVal, bonus: bonusVal };
+    });
+
+    if (mode === "pointbuy") {
+        while (getPointBuySpent() > 27) {
+            const lowered = ABILITIES.slice().reverse().find(a => charState.abilities[a.key].base > 8);
+            if (!lowered) break;
+            charState.abilities[lowered.key].base -= 1;
+            adjustments.push(`Point Buy přesahoval 27 bodů → snížena vlastnost ${lowered.name}.`);
+        }
+    }
+
+    charState.rolledPool = Array.isArray(raw.rolledPool)
+        ? raw.rolledPool.map(n => parseInt(n)).filter(n => Number.isFinite(n) && n >= 3 && n <= 18)
+        : [];
+
+    setAbilityMode(mode);
+    enforceLevelCaps();
+
+    // Skills (Expertise requires Proficiency; Background skills stay proficient)
+    const nextSkills = {};
+    SKILLS.forEach(sk => {
+        const s = raw.skills && raw.skills[sk.key] ? raw.skills[sk.key] : {};
+        const prof = Boolean(s.prof) || BACKGROUNDS_DATA[bgKey].skills.includes(sk.key);
+        const exp = prof ? Boolean(s.exp) : false;
+        nextSkills[sk.key] = { prof, exp };
+    });
+    charState.skills = nextSkills;
+
+    updateSpeciesInfo();
+    updateBackgroundInfo();
+    updateClassInfo();
+    renderSkillsGrid();
+    calcHP('average');
+
+    if (Number.isFinite(parseInt(raw.hp)) && parseInt(raw.hp) >= 1) {
+        charState.hp = parseInt(raw.hp);
+        document.getElementById('char-hp').value = charState.hp;
+    }
+    if (Number.isFinite(parseInt(raw.ac)) && parseInt(raw.ac) >= 1) {
+        charState.ac = parseInt(raw.ac);
+        document.getElementById('char-ac').value = charState.ac;
+    }
+    if (Number.isFinite(parseInt(raw.speed)) && parseInt(raw.speed) >= 5) {
+        charState.speed = parseInt(raw.speed);
+        document.getElementById('char-speed').value = charState.speed;
+    }
+    if (typeof raw.weapons === 'string' && raw.weapons.trim()) {
+        charState.weapons = raw.weapons;
+        document.getElementById('char-weapons').value = raw.weapons;
+    }
+    if (typeof raw.tools === 'string' && raw.tools.trim()) {
+        charState.tools = raw.tools;
+        document.getElementById('char-tools').value = raw.tools;
+    }
+    if (typeof raw.feats === 'string' && raw.feats.trim()) {
+        charState.feats = raw.feats;
+        document.getElementById('char-feats').value = raw.feats;
+    }
+
+    const adjNote = adjustments.length
+        ? `<br><small style="color:var(--gold);">Upravené nesrovnalosti: ${adjustments.join(" ")}</small>`
+        : "";
+    showImportNotice("ok", `✅ Načten soubor <strong>${fileName}</strong> — postava <strong>${charState.name}</strong> (Level ${charState.level}, ${charState.faction}, ${SPECIES_DATA[charState.species].name}, ${CLASSES_DATA[charState.charClass].name}).${adjNote}`);
+}
+
+/* =====================================================================
    DYNAMIC CASCADING FILTERS
    ===================================================================== */
 function onFactionChange() {
@@ -1113,10 +1332,10 @@ function onFactionChange() {
     updateSpeciesInfo();
 }
 
-function rebuildSpeciesSelect() {
+function rebuildSpeciesSelect(preferredKey = null) {
     const faction = document.getElementById('char-faction').value;
     const speciesSel = document.getElementById('char-species');
-    const prevVal = speciesSel.value;
+    const prevVal = preferredKey || speciesSel.value;
 
     document.getElementById('species-filter-badge').innerText = `Frakce: ${faction}`;
 
@@ -1146,7 +1365,7 @@ function rebuildLineageSelect() {
     const sp = SPECIES_DATA[speciesKey];
     const subGroup = document.getElementById('subspecies-group');
     const subSel = document.getElementById('char-subspecies');
-    const prevSub = subSel.value;
+    const prevSub = subSel.value || charState.subspecies;
 
     document.getElementById('lineage-filter-badge').innerText = `Frakce: ${faction}`;
 
@@ -1207,11 +1426,16 @@ function rollRandomLanguages() {
     l1.selectedIndex = i1; l2.selectedIndex = i2;
 }
 
-function rebuildClassSelect() {
+function onHeroToggleChange() {
+    rebuildClassSelect();
+    updateClassInfo();
+}
+
+function rebuildClassSelect(preferredKey = null) {
     const lvl = parseInt(document.getElementById('char-level').value);
     const includeHero = lvl >= 3 || document.getElementById('show-hero-classes').checked;
     const classSel = document.getElementById('char-class');
-    const prevClass = classSel.value;
+    const prevClass = preferredKey || classSel.value;
 
     document.getElementById('class-filter-badge').innerText = lvl >= 3 ? `Level ${lvl} (vše)` : `Level ${lvl}${includeHero ? ' + Hero DM' : ' (Standard)'}`;
 
@@ -1420,6 +1644,17 @@ function updateSpeciesInfo() {
     document.getElementById('char-speed').value = sp.speed;
 }
 
+function onBackgroundChange() {
+    const key = document.getElementById('char-background').value;
+    const bg = BACKGROUNDS_DATA[key];
+    bg.skills.forEach(sk => {
+        if (!charState.skills[sk]) charState.skills[sk] = { prof: false, exp: false };
+        charState.skills[sk].prof = true;
+    });
+    updateBackgroundInfo();
+    renderSkillsGrid();
+}
+
 function updateBackgroundInfo() {
     const key = document.getElementById('char-background').value;
     const bg = BACKGROUNDS_DATA[key];
@@ -1431,10 +1666,6 @@ function updateBackgroundInfo() {
         <p><strong>Tools:</strong> ${bg.tools}</p>
         <a href="${bg.toolsUrl}" target="_blank" class="tools-link">🔗 Detail zázemí na 5e.tools</a>
     `;
-    bg.skills.forEach(sk => {
-        if (!charState.skills[sk]) charState.skills[sk] = { prof: false, exp: false };
-        charState.skills[sk].prof = true;
-    });
     const cKey = document.getElementById('char-class').value;
     const cls = CLASSES_DATA[cKey];
     const specObj = cls.specs[document.getElementById('char-spec').value] || Object.values(cls.specs)[0];
@@ -1496,6 +1727,8 @@ function setAbilityMode(mode) {
         document.getElementById('rolled-pool').innerHTML = charState.rolledPool.map(v => `<div class="dice-chip">📊 ${v}</div>`).join('');
         autoAssignRecommended();
         return;
+    } else if (mode === 'roll' && charState.rolledPool.length === 6) {
+        document.getElementById('rolled-pool').innerHTML = charState.rolledPool.map(v => `<div class="dice-chip">🎲 ${v}</div>`).join('');
     }
     renderAbilitiesGrid();
 }
@@ -1653,6 +1886,7 @@ function renderSkillsGrid() {
     const pb = parseInt(document.getElementById('char-level').value) >= 5 ? 3 : 2;
     SKILLS.forEach(sk => {
         if (!charState.skills[sk.key]) charState.skills[sk.key] = { prof: false, exp: false };
+        if (!charState.skills[sk.key].prof) charState.skills[sk.key].exp = false;
         const isProf = charState.skills[sk.key].prof, isExp = charState.skills[sk.key].exp;
         const bonus = getMod(charState.abilities[sk.stat].base + charState.abilities[sk.stat].bonus) + (isProf ? pb : 0) + (isProf && isExp ? pb : 0);
         container.innerHTML += `
@@ -1707,8 +1941,8 @@ function generateCharacterSheet() {
         ab.skills.forEach(skKey => {
             const sk = SKILLS.find(x => x.key === skKey);
             const isProf = charState.skills[skKey]?.prof;
-            const isExp = charState.skills[skKey]?.exp;
-            const skBonus = mod + (isProf ? pb : 0) + (isProf && isExp ? pb : 0);
+            const isExp = isProf && charState.skills[skKey]?.exp;
+            const skBonus = mod + (isProf ? pb : 0) + (isExp ? pb : 0);
             rowsHtml += `
                 <div class="ref-sk-row ${isProf ? 'prof' : ''}">
                     <div class="ref-sk-left"><span class="ref-pip">${isExp ? '★' : (isProf ? '●' : '○')}</span><span>${sk.name}</span></div>
